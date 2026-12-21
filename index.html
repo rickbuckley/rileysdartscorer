@@ -270,10 +270,16 @@
       <div class="screen-header mb-4">
         <button type="button" data-action="go-home" class="tap-btn rounded-xl bg-cardbg border border-white/20 font-bold text-chalk">← Home</button>
         <span class="text-sm font-black uppercase tracking-wider text-pawtint truncate">League Mode</span>
-        <div class="w-[76px]"></div>
+        <button type="button" data-action="sync-schedule" class="tap-btn rounded-xl bg-brandblue/20 border border-brandblue/60 font-black text-chalk">Sync</button>
       </div>
 
-      <p class="text-xs font-bold uppercase tracking-wider text-pawtint/80 mb-3 text-center">Quick Cricket • 2-Game Series</p>
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div class="text-xs font-bold uppercase tracking-wider text-pawtint/80">
+          Quick Cricket • 2-Game Series • <span id="league-date-label">Today</span>
+        </div>
+        <div id="league-sync-status" class="text-[11px] font-bold text-chalk/60">Using cached/default fixtures</div>
+      </div>
+
       <div id="league-match-list" class="grid gap-3"></div>
     </section>
 
@@ -419,54 +425,126 @@
         WEBHOOK: 'qc_webhook_url',
         COMPLETED: 'qc_completed_ids',
         PENDING: 'qc_pending_queue',
-        HISTORY: 'qc_match_history'
+        HISTORY: 'qc_match_history',
+        SCHEDULE_CACHE: 'qc_schedule_cache'
       };
       const CRICKET_TARGETS = ['20', '19', '18', '17', '16', '15', 'BULL'];
       const TARGET_POINTS = { '20': 20, '19': 19, '18': 18, '17': 17, '16': 16, '15': 15, 'BULL': 25 };
 
-      const MOCK_LEAGUE_MATCHES = [
-        {
-          id: 'w1-m1',
-          week: 'Week 1 • Board 1',
-          teams: ['Flight Club', 'Triple Twenty'],
-          players: [
-            { name: 'Sam B.', teamIdx: 0 },
-            { name: 'Alex R.', teamIdx: 0 },
-            { name: 'Jordan K.', teamIdx: 1 },
-            { name: 'Taylor M.', teamIdx: 1 }
-          ]
-        },
-        {
-          id: 'w1-m2',
-          week: 'Week 1 • Board 2',
-          teams: ['Oche Legends', 'Bull Rush'],
-          players: [
-            { name: 'Casey D.', teamIdx: 0 },
-            { name: 'Morgan P.', teamIdx: 0 },
-            { name: 'Riley S.', teamIdx: 1 },
-            { name: 'Drew T.', teamIdx: 1 }
-          ]
-        },
-        {
-          id: 'w1-m3',
-          week: 'Week 1 • Board 3',
-          teams: ['Milwaukee Dart Co.', 'Ton 80s'],
-          players: [
-            { name: 'Jamie L.', teamIdx: 0 },
-            { name: 'Pat W.', teamIdx: 0 },
-            { name: 'Chris N.', teamIdx: 1 },
-            { name: 'Devon H.', teamIdx: 1 }
-          ]
+      function getTodayLocalISO() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + day;
+      }
+
+      function normalizeDateStr(val) {
+        if (!val) return '';
+        const s = String(val).trim();
+        const m = s.match(/^(\d{4}-\d{2}-\d{2})/);
+        if (m) return m[1];
+        const parsed = new Date(s);
+        if (!isNaN(parsed.getTime())) {
+          const y = parsed.getFullYear();
+          const mo = String(parsed.getMonth() + 1).padStart(2, '0');
+          const da = String(parsed.getDate()).padStart(2, '0');
+          return y + '-' + mo + '-' + da;
         }
-      ];
+        return s;
+      }
+
+      function parsePlayerList(val, teamIdx, fallbackNames) {
+        if (Array.isArray(val) && val.length) {
+          return val.map((n, i) => ({ name: String(n).trim() || fallbackNames[i] || ('Player ' + (i + 1)), teamIdx }));
+        }
+        if (typeof val === 'string' && val.trim()) {
+          const parts = val.split(/[,|;/&]+/).map(s => s.trim()).filter(Boolean);
+          if (parts.length) {
+            return parts.slice(0, 2).map((n, i) => ({ name: n, teamIdx }));
+          }
+        }
+        return fallbackNames.map((n, i) => ({ name: n, teamIdx }));
+      }
+
+      function normalizeScheduleRow(row, idx) {
+        const lower = {};
+        Object.keys(row || {}).forEach(k => {
+          lower[String(k).trim().toLowerCase()] = row[k];
+        });
+
+        const matchId = String(lower['match id'] || lower['matchid'] || lower['id'] || ('m-' + (idx + 1))).trim();
+        const date = normalizeDateStr(lower['date'] || lower['match date'] || lower['day'] || '');
+        const board = String(lower['board'] || lower['lane'] || lower['week'] || 'Board').trim();
+        const teamA = String(lower['team 1'] || lower['team a'] || lower['teama'] || lower['home'] || 'Team 1').trim();
+        const teamB = String(lower['team 2'] || lower['team b'] || lower['teamb'] || lower['away'] || 'Team 2').trim();
+
+        const pA = parsePlayerList(lower['players 1'] || lower['players a'] || lower['home players'] || '', 0, ['Player 1', 'Player 2']);
+        const pB = parsePlayerList(lower['players 2'] || lower['players b'] || lower['away players'] || '', 1, ['Player 3', 'Player 4']);
+
+        return {
+          id: matchId,
+          isDemo: false,
+          date,
+          week: (date ? date + ' • ' : '') + board,
+          teams: [teamA, teamB],
+          players: pA.concat(pB)
+        };
+      }
+
+      function getDefaultTodayFixtures() {
+        const today = getTodayLocalISO();
+        return [
+          {
+            id: 'w1-m1',
+            isDemo: true,
+            date: today,
+            week: today + ' • Board 1',
+            teams: ['Flight Club', 'Triple Twenty'],
+            players: [
+              { name: 'Sam B.', teamIdx: 0 },
+              { name: 'Alex R.', teamIdx: 0 },
+              { name: 'Jordan K.', teamIdx: 1 },
+              { name: 'Taylor M.', teamIdx: 1 }
+            ]
+          },
+          {
+            id: 'w1-m2',
+            isDemo: true,
+            date: today,
+            week: today + ' • Board 2',
+            teams: ['Oche Legends', 'Bull Rush'],
+            players: [
+              { name: 'Casey D.', teamIdx: 0 },
+              { name: 'Morgan P.', teamIdx: 0 },
+              { name: 'Riley S.', teamIdx: 1 },
+              { name: 'Drew T.', teamIdx: 1 }
+            ]
+          },
+          {
+            id: 'w1-m3',
+            isDemo: true,
+            date: today,
+            week: today + ' • Board 3',
+            teams: ['Milwaukee Dart Co.', 'Ton 80s'],
+            players: [
+              { name: 'Jamie L.', teamIdx: 0 },
+              { name: 'Pat W.', teamIdx: 0 },
+              { name: 'Chris N.', teamIdx: 1 },
+              { name: 'Devon H.', teamIdx: 1 }
+            ]
+          }
+        ];
+      }
 
       // ============================================================
       // STATE
       // ============================================================
       const state = {
         currentScreen: 'screen-home',
-        pinPurpose: 'settings', // 'settings'
+        pinPurpose: 'settings', // 'settings' | 'league'
         isLeague: false,
+        isDemoLeague: false,
         leagueMatchId: null,
         gameMode: 'Quick Cricket', // 'Quick Cricket' | 'Cricket' | '301' | '501'
         gameNumber: 1,
@@ -635,6 +713,7 @@
           populateSettings();
         } else if (screenId === 'screen-league') {
           renderLeagueList();
+          syncScheduleFromSheet(true);
         }
       }
 
@@ -694,6 +773,7 @@
           mode: state.gameMode,
           game: state.gameNumber,
           isLeague: state.isLeague,
+          isDemo: !!state.isDemoLeague,
           winnerTeam,
           players
         };
@@ -703,7 +783,6 @@
         const record = buildMatchRecord(winnerTeamIdx);
         const history = readJson(STORAGE_KEYS.HISTORY, []);
         history.push(record);
-        // Keep last 100 entries
         const trimmed = history.slice(-100);
         writeJson(STORAGE_KEYS.HISTORY, trimmed);
         return record;
@@ -765,8 +844,49 @@
       }
 
       // ============================================================
-      // LEAGUE OFFLINE SYNC
+      // LEAGUE SCHEDULE PULL (doGet) & OFFLINE SYNC
       // ============================================================
+      function getTodayFixtures() {
+        const today = getTodayLocalISO();
+        const cache = readJson(STORAGE_KEYS.SCHEDULE_CACHE, null);
+        if (cache && Array.isArray(cache.rows) && cache.rows.length) {
+          const normalized = cache.rows.map(normalizeScheduleRow);
+          const todays = normalized.filter(m => m.date === today);
+          return { fixtures: todays, source: 'cache' };
+        }
+        return { fixtures: getDefaultTodayFixtures(), source: 'default' };
+      }
+
+      async function syncScheduleFromSheet(silent) {
+        const webhook = (localStorage.getItem(STORAGE_KEYS.WEBHOOK) || '').trim();
+        const statusEl = $('league-sync-status');
+        if (!webhook) {
+          if (!silent) showToast('Set Apps Script URL in Settings');
+          return;
+        }
+        if (statusEl) statusEl.textContent = 'Syncing…';
+        try {
+          const res = await fetch(webhook, { method: 'GET' });
+          const data = await res.json();
+          if (!data || !data.ok || !Array.isArray(data.matches)) {
+            throw new Error('Invalid schedule payload');
+          }
+          writeJson(STORAGE_KEYS.SCHEDULE_CACHE, {
+            syncedAt: new Date().toISOString(),
+            rows: data.matches
+          });
+          renderLeagueList();
+          if (statusEl) {
+            const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            statusEl.textContent = 'Synced ' + t;
+          }
+          if (!silent) showToast('Schedule synced');
+        } catch (e) {
+          if (statusEl) statusEl.textContent = 'Offline • Using cache';
+          if (!silent) showToast('Could not sync schedule');
+        }
+      }
+
       async function syncPendingQueue(showFeedback) {
         const queue = readJson(STORAGE_KEYS.PENDING, []);
         const statusEl = $('sync-status-msg');
@@ -823,6 +943,7 @@
 
       // ============================================================
       // SETTINGS & AUTH
+      // ============================================================
       function openPinScreen(purpose) {
         state.pinPurpose = purpose || 'settings';
         $('pin-input').value = '';
@@ -870,13 +991,42 @@
 
       function renderLeagueList() {
         const list = $('league-match-list');
+        const dateLabel = $('league-date-label');
+        const statusEl = $('league-sync-status');
         const completed = readJson(STORAGE_KEYS.COMPLETED, []);
-        list.innerHTML = MOCK_LEAGUE_MATCHES.map(m => {
-          const isDone = completed.includes(m.id);
+        const today = getTodayLocalISO();
+        const { fixtures, source } = getTodayFixtures();
+        const cache = readJson(STORAGE_KEYS.SCHEDULE_CACHE, null);
+
+        if (dateLabel) dateLabel.textContent = today;
+        if (statusEl) {
+          if (source === 'cache' && cache && cache.syncedAt) {
+            const t = new Date(cache.syncedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            statusEl.textContent = 'Cached ' + t;
+          } else {
+            statusEl.textContent = 'Demo mode • Today’s test fixtures';
+          }
+        }
+
+        if (!fixtures.length) {
+          list.innerHTML = `
+            <div class="bg-cardbg border border-white/15 rounded-2xl p-5 text-center">
+              <div class="text-sm font-black text-chalk mb-1">No fixtures scheduled for ${today}</div>
+              <div class="text-xs text-pawtint/80">Check the <strong>Scorer Schedule</strong> tab or tap <strong>Sync</strong>.</div>
+            </div>
+          `;
+          return;
+        }
+
+        list.innerHTML = fixtures.map(m => {
+          const isDone = !m.isDemo && completed.includes(m.id);
+          const demoBadge = m.isDemo
+            ? '<span class="ml-1.5 px-1.5 py-0.5 rounded bg-pawtint/20 border border-pawtint/40 text-[9px] font-black uppercase tracking-wider text-pawtint">Demo</span>'
+            : '';
           return `
             <button type="button" data-action="select-league-match" data-id="${m.id}" ${isDone ? 'disabled' : ''} class="tap-btn w-full p-4 rounded-2xl bg-cardbg border-2 ${isDone ? 'border-white/10' : 'border-neonrose/60'} text-left flex items-center justify-between gap-3">
               <div class="min-w-0">
-                <div class="text-[10px] font-black uppercase tracking-wider text-pawtint mb-1">${m.week}</div>
+                <div class="text-[10px] font-black uppercase tracking-wider text-pawtint mb-1 flex items-center">${m.week}${demoBadge}</div>
                 <div class="text-base font-black text-chalk truncate">${m.teams[0]} vs ${m.teams[1]}</div>
                 <div class="text-xs font-semibold text-chalk/60 truncate mt-0.5">${m.players.map(p => p.name).join(' • ')}</div>
               </div>
@@ -949,7 +1099,6 @@
       function cycleOrderSlot(idx) {
         const current = state.order[idx];
         if (!current) return;
-        // Find partner on same team (1&3 or 2&4) and swap them
         const partnerIdx = state.order.findIndex((p, i) => i !== idx && p.teamIdx === current.teamIdx);
         if (partnerIdx >= 0) {
           const tmp = state.order[idx];
@@ -1005,7 +1154,7 @@
         const activeTeamName = getActiveTeamName();
 
         $('ck-mode-badge').textContent = state.gameMode;
-        $('ck-game-badge').textContent = 'Game ' + state.gameNumber + ' of ' + state.totalGames;
+        $('ck-game-badge').textContent = 'Game ' + state.gameNumber + ' of ' + state.totalGames + (state.isDemoLeague ? ' • Demo' : '');
         $('ck-turn-banner').textContent = activeTeamName + ' — ' + activePlayer.name;
 
         $('ck-name-a').textContent = state.teams[0] || 'Team 1';
@@ -1079,12 +1228,10 @@
         state.marks[teamIdx][target] = Math.min(3, totalMarks);
 
         if (!isQuickCricket() && overflow > 0 && !oppClosed) {
-          // Only score hits that exceed closing 3
           const scoringHits = prevMarks >= 3 ? mult : overflow;
           state.scores[teamIdx] += scoringHits * (TARGET_POINTS[target] || 0);
         }
 
-        // Check win condition
         const closedAll = countClosed(teamIdx) === 7;
         if (isQuickCricket() && closedAll) {
           renderCricketBoard();
@@ -1181,11 +1328,10 @@
         state.lastWinnerIdx = winnerTeamIdx;
         const winnerName = state.teams[winnerTeamIdx] || ('Team ' + (winnerTeamIdx + 1));
 
-        // Save to localStorage history and auto-trigger CSV download
         const record = saveMatchToHistory(winnerTeamIdx);
         exportCsvBackup(false);
 
-        if (state.isLeague) {
+        if (state.isLeague && !state.isDemoLeague) {
           enqueueLeagueRecord(record);
           if (state.gameNumber >= state.totalGames && state.leagueMatchId) {
             const completed = readJson(STORAGE_KEYS.COMPLETED, []);
@@ -1194,10 +1340,12 @@
               writeJson(STORAGE_KEYS.COMPLETED, completed);
             }
           }
+        } else if (state.isLeague && state.isDemoLeague) {
+          showToast('Demo game — skipped Sheet queue');
         }
 
         $('sum-subtitle').textContent = state.isLeague
-          ? ('Game ' + state.gameNumber + ' of ' + state.totalGames + ' Winner')
+          ? ('Game ' + state.gameNumber + ' of ' + state.totalGames + ' Winner' + (state.isDemoLeague ? ' (Demo)' : ''))
           : 'Winner';
         $('sum-winner-name').textContent = winnerName;
 
@@ -1209,7 +1357,6 @@
           $('sum-score-line').textContent = state.scores[0] + ' — ' + state.scores[1];
         }
 
-        // Per-player stats table
         $('sum-stats-body').innerHTML = record.players.map(p => `
           <tr class="border-b border-white/10 last:border-b-0">
             <td class="py-2 pr-2 font-bold text-chalk">
@@ -1223,7 +1370,6 @@
           </tr>
         `).join('');
 
-        // Action buttons
         const actions = $('sum-actions');
         if (state.isLeague && state.gameNumber < state.totalGames) {
           actions.innerHTML = `
@@ -1261,6 +1407,7 @@
 
           case 'go-free-setup':
             state.isLeague = false;
+            state.isDemoLeague = false;
             state.leagueMatchId = null;
             state.matchStarted = false;
             state.pendingGame2 = false;
@@ -1277,6 +1424,7 @@
 
           case 'continue-to-order': {
             state.isLeague = false;
+            state.isDemoLeague = false;
             state.matchStarted = false;
             state.pendingGame2 = false;
             state.gameNumber = 1;
@@ -1299,10 +1447,16 @@
             openPinScreen('league');
             break;
 
+          case 'sync-schedule':
+            syncScheduleFromSheet(false);
+            break;
+
           case 'select-league-match': {
-            const match = MOCK_LEAGUE_MATCHES.find(m => m.id === btn.dataset.id);
+            const { fixtures } = getTodayFixtures();
+            const match = fixtures.find(m => m.id === btn.dataset.id);
             if (!match) return;
             state.isLeague = true;
+            state.isDemoLeague = !!match.isDemo;
             state.leagueMatchId = match.id;
             state.gameMode = 'Quick Cricket';
             state.gameNumber = 1;
