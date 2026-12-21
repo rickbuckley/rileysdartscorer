@@ -245,22 +245,6 @@
           </div>
         </div>
 
-        <div class="grid sm:grid-cols-2 gap-3">
-          <div class="bg-cardbg border-2 border-brandblue/60 rounded-2xl p-4">
-            <div class="text-xs font-black uppercase tracking-wider text-brandblue mb-2">Team 1</div>
-            <input id="fp-team-a" type="text" value="Team 1" placeholder="Team 1 Name" class="w-full px-3 py-2 rounded-xl bg-brandbg border border-white/20 text-sm font-bold text-chalk mb-2 focus:outline-none focus:border-brandblue" />
-            <input id="fp-p-a1" type="text" value="Player 1" placeholder="Player 1" class="w-full px-3 py-2 rounded-xl bg-brandbg border border-white/15 text-sm text-chalk mb-2 focus:outline-none focus:border-brandblue" />
-            <input id="fp-p-a2" type="text" value="Player 2" placeholder="Player 2" class="w-full px-3 py-2 rounded-xl bg-brandbg border border-white/15 text-sm text-chalk focus:outline-none focus:border-brandblue" />
-          </div>
-
-          <div class="bg-cardbg border-2 border-neonrose/60 rounded-2xl p-4">
-            <div class="text-xs font-black uppercase tracking-wider text-neonrose mb-2">Team 2</div>
-            <input id="fp-team-b" type="text" value="Team 2" placeholder="Team 2 Name" class="w-full px-3 py-2 rounded-xl bg-brandbg border border-white/20 text-sm font-bold text-chalk mb-2 focus:outline-none focus:border-neonrose" />
-            <input id="fp-p-b1" type="text" value="Player 3" placeholder="Player 3" class="w-full px-3 py-2 rounded-xl bg-brandbg border border-white/15 text-sm text-chalk mb-2 focus:outline-none focus:border-neonrose" />
-            <input id="fp-p-b2" type="text" value="Player 4" placeholder="Player 4" class="w-full px-3 py-2 rounded-xl bg-brandbg border border-white/15 text-sm text-chalk focus:outline-none focus:border-neonrose" />
-          </div>
-        </div>
-
         <button type="button" data-action="continue-to-order" class="tap-btn w-full py-4 rounded-2xl bg-brandblue text-brandbg font-black text-base">Set Throw Order →</button>
       </div>
     </section>
@@ -301,7 +285,7 @@
     <!-- 7. CRICKET BOARD -->
     <section id="screen-cricket-board" class="screen">
       <div class="screen-header mb-2">
-        <button type="button" data-action="go-home" class="tap-btn rounded-xl bg-cardbg border border-white/20 font-bold text-chalk">← Home</button>
+        <button type="button" id="ck-back-btn" data-action="board-back" class="tap-btn rounded-xl bg-cardbg border border-white/20 font-bold text-chalk">← Home</button>
         <div class="flex items-center gap-1.5 min-w-0 overflow-hidden">
           <span id="ck-mode-badge" class="px-2.5 py-1 rounded-full bg-pawtint/20 border border-pawtint/40 text-[10px] font-black uppercase tracking-wider text-pawtint shrink-0 whitespace-nowrap">Quick Cricket</span>
           <span id="ck-game-badge" class="px-2.5 py-1 rounded-full bg-cardbg border border-white/20 text-[10px] font-black uppercase tracking-wider text-chalk shrink-0 whitespace-nowrap">Game 1 of 2</span>
@@ -336,7 +320,7 @@
     <!-- 8. '01 BOARD (301 / 501) -->
     <section id="screen-01-board" class="screen">
       <div class="screen-header mb-2">
-        <button type="button" data-action="go-home" class="tap-btn rounded-xl bg-cardbg border border-white/20 font-bold text-chalk">← Home</button>
+        <button type="button" id="o1-back-btn" data-action="board-back" class="tap-btn rounded-xl bg-cardbg border border-white/20 font-bold text-chalk">← Home</button>
         <span id="o1-mode-badge" class="px-2.5 py-1 rounded-full bg-pawtint/20 border border-pawtint/40 text-[10px] font-black uppercase tracking-wider text-pawtint whitespace-nowrap">301</span>
         <button type="button" data-action="finish-01" class="tap-btn rounded-xl bg-neonrose/25 border border-neonrose/70 font-black text-chalk">Finish</button>
       </div>
@@ -381,7 +365,7 @@
     <!-- 9. SUMMARY / END OF GAME -->
     <section id="screen-summary" class="screen">
       <div class="screen-header mb-4">
-        <button type="button" data-action="go-home" class="tap-btn rounded-xl bg-cardbg border border-white/20 font-bold text-chalk">← Home</button>
+        <button type="button" id="sum-back-btn" data-action="board-back" class="tap-btn rounded-xl bg-cardbg border border-white/20 font-bold text-chalk">← Home</button>
         <span class="text-sm font-black uppercase tracking-wider text-pawtint truncate">Game Complete</span>
         <div class="w-[76px]"></div>
       </div>
@@ -454,48 +438,54 @@
         return s;
       }
 
-      function parsePlayerList(val, teamIdx, fallbackNames) {
-        if (Array.isArray(val) && val.length) {
-          return val.map((n, i) => ({ name: String(n).trim() || fallbackNames[i] || ('Player ' + (i + 1)), teamIdx }));
-        }
-        if (typeof val === 'string' && val.trim()) {
-          const parts = val.split(/[,|;/&]+/).map(s => s.trim()).filter(Boolean);
-          if (parts.length) {
-            return parts.slice(0, 2).map((n, i) => ({ name: n, teamIdx }));
+      function formatTimeValue(val) {
+        if (!val) return '';
+        const s = String(val).trim();
+        if (/^1899-12-(30|31)T/.test(s)) {
+          const d = new Date(s);
+          if (!isNaN(d.getTime())) {
+            return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
           }
         }
-        return fallbackNames.map((n, i) => ({ name: n, teamIdx }));
+        return s;
       }
-            
+
       function normalizeScheduleRow(row, idx) {
         const lower = {};
         Object.keys(row || {}).forEach(k => {
           lower[String(k).trim().toLowerCase()] = row[k];
         });
-      
+
         const matchId = String(lower['match id'] || lower['matchid'] || lower['id'] || ('m-' + (idx + 1))).trim();
         const date = normalizeDateStr(lower['date'] || lower['match date'] || lower['day'] || '');
-        const time = String(lower['time'] || lower['match time'] || '').trim();
+        const time = formatTimeValue(lower['time'] || lower['match time'] || '');
         const board = String(lower['board'] || lower['lane'] || lower['week'] || 'Board').trim();
         const teamA = String(lower['team 1'] || lower['team a'] || lower['teama'] || lower['home'] || 'Team 1').trim();
         const teamB = String(lower['team 2'] || lower['team b'] || lower['teamb'] || lower['away'] || 'Team 2').trim();
-      
+
         const p1a = String(lower['player 1a'] || lower['players 1a'] || '').trim();
         const p1b = String(lower['player 1b'] || lower['players 1b'] || '').trim();
         const p2a = String(lower['player 2a'] || lower['players 2a'] || '').trim();
         const p2b = String(lower['player 2b'] || lower['players 2b'] || '').trim();
-      
-        const pA = [
-          { name: p1a || 'Player 1', teamIdx: 0 },
-          { name: p1b || 'Player 2', teamIdx: 0 }
-        ];
-        const pB = [
-          { name: p2a || 'Player 3', teamIdx: 1 },
-          { name: p2b || 'Player 4', teamIdx: 1 }
-        ];
-      
+
+        let pA, pB;
+        if (p1a || p1b || p2a || p2b) {
+          pA = [
+            { name: p1a || 'Player 1', teamIdx: 0 },
+            { name: p1b || 'Player 2', teamIdx: 0 }
+          ];
+          pB = [
+            { name: p2a || 'Player 3', teamIdx: 1 },
+            { name: p2b || 'Player 4', teamIdx: 1 }
+          ];
+        } else {
+          pA = parsePlayerList(lower['players 1'] || lower['players a'] || lower['home players'] || '', 0, ['Player 1', 'Player 2']);
+          pB = parsePlayerList(lower['players 2'] || lower['players b'] || lower['away players'] || '', 1, ['Player 3', 'Player 4']);
+        }
+
         return {
           id: matchId,
+          isDemo: false,
           date,
           time,
           week: [date, time, board].filter(Boolean).join(' • '),
@@ -511,7 +501,8 @@
             id: 'w1-m1',
             isDemo: true,
             date: today,
-            week: today + ' • Board 1',
+            time: '6:30 PM',
+            week: today + ' • 6:30 PM • Board 1',
             teams: ['Flight Club', 'Triple Twenty'],
             players: [
               { name: 'Sam B.', teamIdx: 0 },
@@ -524,7 +515,8 @@
             id: 'w1-m2',
             isDemo: true,
             date: today,
-            week: today + ' • Board 2',
+            time: '7:00 PM',
+            week: today + ' • 7:00 PM • Board 2',
             teams: ['Oche Legends', 'Bull Rush'],
             players: [
               { name: 'Casey D.', teamIdx: 0 },
@@ -537,7 +529,8 @@
             id: 'w1-m3',
             isDemo: true,
             date: today,
-            week: today + ' • Board 3',
+            time: '7:30 PM',
+            week: today + ' • 7:30 PM • Board 3',
             teams: ['Milwaukee Dart Co.', 'Ton 80s'],
             players: [
               { name: 'Jamie L.', teamIdx: 0 },
@@ -558,6 +551,7 @@
         isLeague: false,
         isDemoLeague: false,
         leagueMatchId: null,
+        leagueFixtures: [],
         gameMode: 'Quick Cricket', // 'Quick Cricket' | 'Cricket' | '301' | '501'
         gameNumber: 1,
         totalGames: 1,
@@ -707,6 +701,14 @@
       // ============================================================
       // NAVIGATION
       // ============================================================
+      function updateBackButtons() {
+        const label = state.isLeague ? '← Back' : '← Home';
+        ['ck-back-btn', 'o1-back-btn', 'sum-back-btn'].forEach(id => {
+          const el = $(id);
+          if (el) el.textContent = label;
+        });
+      }
+
       function showScreen(screenId) {
         document.querySelectorAll('.screen').forEach(sec => sec.classList.remove('active'));
         const target = $(screenId);
@@ -727,6 +729,14 @@
           renderLeagueList();
           syncScheduleFromSheet(true);
         }
+      }
+
+      function updateBackButtons() {
+        const label = state.isLeague ? '← Back' : '← Home';
+        ['ck-back-btn', 'o1-back-btn', 'sum-back-btn'].forEach(id => {
+          const el = $(id);
+          if (el) el.textContent = label;
+        });
       }
 
       function updateHomeBadges() {
@@ -863,7 +873,9 @@
         const cache = readJson(STORAGE_KEYS.SCHEDULE_CACHE, null);
         if (cache && Array.isArray(cache.rows) && cache.rows.length) {
           const normalized = cache.rows.map(normalizeScheduleRow);
-          const todays = normalized.filter(m => m.date === today).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+          const todays = normalized
+            .filter(m => m.date === today)
+            .sort((a, b) => (a.time || '').localeCompare(b.time || ''));
           return { fixtures: todays, source: 'cache' };
         }
         return { fixtures: getDefaultTodayFixtures(), source: 'default' };
@@ -1010,33 +1022,16 @@
         const { fixtures, source } = getTodayFixtures();
         const cache = readJson(STORAGE_KEYS.SCHEDULE_CACHE, null);
 
-        if (dateLabel) dateLabel.textContent = today;
-        if (statusEl) {
-          if (source === 'cache' && cache && cache.syncedAt) {
-            const t = new Date(cache.syncedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-            statusEl.textContent = 'Cached ' + t;
-          } else {
-            statusEl.textContent = 'Demo mode • Today’s test fixtures';
-          }
-        }
+        // Store the exact rendered array for bulletproof index-based selection
+        state.leagueFixtures = fixtures;
 
-        if (!fixtures.length) {
-          list.innerHTML = `
-            <div class="bg-cardbg border border-white/15 rounded-2xl p-5 text-center">
-              <div class="text-sm font-black text-chalk mb-1">No fixtures scheduled for ${today}</div>
-              <div class="text-xs text-pawtint/80">Check the <strong>Scorer Schedule</strong> tab or tap <strong>Sync</strong>.</div>
-            </div>
-          `;
-          return;
-        }
-
-        list.innerHTML = fixtures.map(m => {
+        list.innerHTML = fixtures.map((m, idx) => {
           const isDone = !m.isDemo && completed.includes(m.id);
           const demoBadge = m.isDemo
             ? '<span class="ml-1.5 px-1.5 py-0.5 rounded bg-pawtint/20 border border-pawtint/40 text-[9px] font-black uppercase tracking-wider text-pawtint">Demo</span>'
             : '';
           return `
-            <button type="button" data-action="select-league-match" data-id="${m.id}" ${isDone ? 'disabled' : ''} class="tap-btn w-full p-4 rounded-2xl bg-cardbg border-2 ${isDone ? 'border-white/10' : 'border-neonrose/60'} text-left flex items-center justify-between gap-3">
+            <button type="button" data-action="select-league-match" data-idx="${idx}" data-id="${m.id}" ${isDone ? 'disabled' : ''} class="tap-btn w-full p-4 rounded-2xl bg-cardbg border-2 ${isDone ? 'border-white/10' : 'border-neonrose/60'} text-left flex items-center justify-between gap-3">
               <div class="min-w-0">
                 <div class="text-[10px] font-black uppercase tracking-wider text-pawtint mb-1 flex items-center">${m.week}${demoBadge}</div>
                 <div class="text-base font-black text-chalk truncate">${m.teams[0]} vs ${m.teams[1]}</div>
@@ -1074,7 +1069,14 @@
           startBtn.textContent = 'Start Game';
         }
 
-        list.innerHTML = state.order.map((p, idx) => {
+        const teamHeader = (!lockNames) ? `
+          <div class="grid grid-cols-2 gap-2.5 mb-1">
+            <input type="text" data-team-idx="0" value="${(state.teams[0] || 'Team 1').replace(/"/g, '&quot;')}" placeholder="Team 1" class="team-name-input w-full px-3 py-2 rounded-xl bg-cardbg border-2 border-brandblue/70 text-sm font-black text-brandblue focus:outline-none focus:border-brandblue" />
+            <input type="text" data-team-idx="1" value="${(state.teams[1] || 'Team 2').replace(/"/g, '&quot;')}" placeholder="Team 2" class="team-name-input w-full px-3 py-2 rounded-xl bg-cardbg border-2 border-neonrose/70 text-sm font-black text-neonrose focus:outline-none focus:border-neonrose" />
+          </div>
+        ` : '';
+
+        list.innerHTML = teamHeader + state.order.map((p, idx) => {
           const teamColor = p.teamIdx === 0 ? 'border-brandblue/70' : 'border-neonrose/70';
           const badgeColor = p.teamIdx === 0 ? 'bg-brandblue/20 text-brandblue' : 'bg-neonrose/20 text-neonrose';
           const teamName = state.teams[p.teamIdx] || ('Team ' + (p.teamIdx + 1));
@@ -1161,6 +1163,7 @@
       }
 
       function renderCricketBoard() {
+        updateBackButtons();
         const activeTeamIdx = getActiveTeamIdx();
         const activePlayer = getActivePlayer();
         const activeTeamName = getActiveTeamName();
@@ -1283,6 +1286,7 @@
       // '01 SCORING (301 / 501)
       // ============================================================
       function render01Board() {
+        updateBackButtons();
         const activeTeamIdx = getActiveTeamIdx();
         const activePlayer = getActivePlayer();
         $('o1-mode-badge').textContent = state.gameMode;
@@ -1337,6 +1341,7 @@
       // END OF GAME SUMMARY & AUTO CSV BACKUP
       // ============================================================
       function openFinalSummary(winnerTeamIdx) {
+        updateBackButtons();
         state.lastWinnerIdx = winnerTeamIdx;
         const winnerName = state.teams[winnerTeamIdx] || ('Team ' + (winnerTeamIdx + 1));
 
@@ -1417,6 +1422,11 @@
             showScreen('screen-home');
             break;
 
+          case 'board-back':
+            if (state.isLeague) showScreen('screen-league');
+            else showScreen('screen-home');
+            break;
+
           case 'go-free-setup':
             state.isLeague = false;
             state.isDemoLeague = false;
@@ -1441,14 +1451,8 @@
             state.pendingGame2 = false;
             state.gameNumber = 1;
             state.totalGames = 1;
-            const tA = ($('fp-team-a').value || '').trim() || 'Team 1';
-            const tB = ($('fp-team-b').value || '').trim() || 'Team 2';
-            const pA1 = ($('fp-p-a1').value || '').trim() || 'Player 1';
-            const pA2 = ($('fp-p-a2').value || '').trim() || 'Player 2';
-            const pB1 = ($('fp-p-b1').value || '').trim() || 'Player 3';
-            const pB2 = ($('fp-p-b2').value || '').trim() || 'Player 4';
-            state.teams = [tA, tB];
-            state.baseOrder = buildAlternatingOrder([pA1, pA2], [pB1, pB2]);
+            state.teams = ['Team 1', 'Team 2'];
+            state.baseOrder = buildAlternatingOrder(['Player 1', 'Player 2'], ['Player 3', 'Player 4']);
             state.order = state.baseOrder.map(p => Object.assign({}, p));
             renderLineup();
             showScreen('screen-order');
@@ -1464,9 +1468,13 @@
             break;
 
           case 'select-league-match': {
-            const { fixtures } = getTodayFixtures();
-            const match = fixtures.find(m => m.id === btn.dataset.id);
-            if (!match) return;
+            const idx = btn.dataset.idx !== undefined ? parseInt(btn.dataset.idx, 10) : -1;
+            const list = state.leagueFixtures.length ? state.leagueFixtures : getTodayFixtures().fixtures;
+            const match = (idx >= 0 && list[idx]) ? list[idx] : list.find(m => String(m.id) === String(btn.dataset.id));
+            if (!match) {
+              showToast('Could not load match');
+              return;
+            }
             state.isLeague = true;
             state.isDemoLeague = !!match.isDemo;
             state.leagueMatchId = match.id;
@@ -1628,6 +1636,13 @@
         if (e.target.classList.contains('sub-name-input')) {
           const idx = parseInt(e.target.dataset.subIdx, 10);
           handleSubEdit(idx, e.target.value);
+        }
+        if (e.target.classList.contains('team-name-input')) {
+          const tIdx = parseInt(e.target.dataset.teamIdx, 10);
+          const val = (e.target.value || '').trim();
+          if ((tIdx === 0 || tIdx === 1) && val) {
+            state.teams[tIdx] = val;
+          }
         }
       });
 
