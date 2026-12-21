@@ -474,6 +474,7 @@
         });
 
         const matchId = String(lower['match id'] || lower['matchid'] || lower['id'] || ('m-' + (idx + 1))).trim();
+        const time = String(lower['time'] || lower['match time'] || '').trim();
         const date = normalizeDateStr(lower['date'] || lower['match date'] || lower['day'] || '');
         const board = String(lower['board'] || lower['lane'] || lower['week'] || 'Board').trim();
         const teamA = String(lower['team 1'] || lower['team a'] || lower['teama'] || lower['home'] || 'Team 1').trim();
@@ -484,9 +485,9 @@
 
         return {
           id: matchId,
-          isDemo: false,
           date,
-          week: (date ? date + ' • ' : '') + board,
+          time,
+          week: [date, time, board].filter(Boolean).join(' • '),
           teams: [teamA, teamB],
           players: pA.concat(pB)
         };
@@ -851,7 +852,7 @@
         const cache = readJson(STORAGE_KEYS.SCHEDULE_CACHE, null);
         if (cache && Array.isArray(cache.rows) && cache.rows.length) {
           const normalized = cache.rows.map(normalizeScheduleRow);
-          const todays = normalized.filter(m => m.date === today);
+          const todays = normalized.filter(m => m.date === today).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
           return { fixtures: todays, source: 'cache' };
         }
         return { fixtures: getDefaultTodayFixtures(), source: 'default' };
