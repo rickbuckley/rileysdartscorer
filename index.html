@@ -1,1480 +1,910 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Riley's Dart Scorer</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
-          colors: {
-            brandbg: '#141414',
-            cardbg: '#262628',
-            brandblue: '#4FA3E3',
-            neonrose: '#E3268B',
-            pawtint: '#F2A7C6',
-            chalk: '#F4F4F2'
-          }
-        }
-      }
-    };
-  </script>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#141414" />
+  <title>Riley's Social House — Dart Scorer</title>
   <style>
+    :root {
+      --bg: #141414;
+      --surface: #262628;
+      --surface-2: #1c1c1e;
+      --border: #3a3a3e;
+      --text: #F4F4F2;
+      --muted: #b5b5b0;
+      --blue: #4FA3E3;
+      --pink: #E3268B;
+      --paw: #F2A7C6;
+      --ok: #2ecc71;
+      --warn: #f1c40f;
+    }
+
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
       margin: 0;
       padding: 0;
-      min-height: 100%;
-      background-color: #141414;
-      color: #F4F4F2;
-      font-family: 'Inter', system-ui, sans-serif;
-      overscroll-behavior-y: contain;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      overflow: hidden;
+      user-select: none;
     }
-    .screen { display: none; }
-    .screen.active { display: block; }
-    button > *, a > * { pointer-events: none; }
 
-    /* Standardized 44px screen header & 38px non-wrapping buttons */
-    .screen-header {
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    header.topbar {
       height: 44px;
+      min-height: 44px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      width: 100%;
-    }
-    .screen-header button {
-      height: 38px;
       padding: 0 12px;
+      gap: 8px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
       white-space: nowrap;
-      flex-shrink: 0;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.85rem;
-      line-height: 1;
+      overflow: hidden;
     }
+    .brand strong { font-size: 15px; letter-spacing: 0.4px; }
+    .brand span { font-size: 12px; color: var(--paw); }
 
-    .tap-btn {
-      transition: transform 0.08s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
-      user-select: none;
-      cursor: pointer;
-    }
-    .tap-btn:active:not(:disabled) { transform: scale(0.96); }
-    .tap-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-
-    /* Cricket active-team locking */
-    .cricket-col.is-locked {
-      opacity: 0.36;
-      filter: grayscale(0.45);
-      pointer-events: none;
-    }
-
-    /* 4-column equal-width grid: Mark Glyph + S + D + T (or spacer on BULL) */
-    .cricket-cell-inner {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 4px;
-      align-items: center;
-      padding: 5px 4px;
-    }
-    .sdt-glyph {
-      width: 100%;
-      height: 38px;
+    .nav-actions {
       display: flex;
       align-items: center;
-      justify-content: center;
+      gap: 6px;
     }
-    .sdt-btn {
-      width: 100%;
-      min-width: 0;
+
+    button {
       height: 38px;
-      padding: 0;
-      border-radius: 0.5rem;
-      font-weight: 800;
-      font-size: 0.9rem;
-      border: 1px solid rgba(244, 244, 242, 0.22);
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      gap: 6px;
+    }
+    button:active { transform: scale(0.98); }
+    button.primary { background: var(--blue); border-color: var(--blue); color: #0b1116; }
+    button.accent { background: var(--pink); border-color: var(--pink); color: #fff; }
+    button.ghost { background: transparent; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+    }
+
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .home-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .status-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .pill.pink { border-color: var(--pink); color: var(--paw); }
+    .pill.blue { border-color: var(--blue); color: var(--blue); }
+
+    /* PIN Pad */
+    .pin-wrap { max-width: 340px; margin: 24px auto; text-align: center; }
+    .pin-dots {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin: 14px 0 18px;
+    }
+    .pin-dot {
+      width: 14px; height: 14px; border-radius: 50%;
+      border: 2px solid var(--blue);
+      background: transparent;
+    }
+    .pin-dot.filled { background: var(--blue); }
+    .pin-pad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .pin-pad button { height: 54px; font-size: 18px; }
+
+    /* League toolbar */
+    .league-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .league-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    input[type="date"], input[type="text"], input[type="password"] {
+      height: 38px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 14px;
+    }
+
+    .match-list { display: grid; gap: 10px; }
+    .match-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .match-meta { font-size: 12px; color: var(--paw); }
+    .match-teams { font-size: 16px; font-weight: 700; margin-top: 2px; }
+    .vs { color: var(--paw); margin: 0 6px; }
+
+    /* Setup / Roster */
+    .teams-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 720px) { .teams-grid { grid-template-columns: 1fr; } }
+    .player-row { display: flex; gap: 8px; margin-top: 8px; }
+    .player-row input { flex: 1; }
+
+    /* Cricket Board */
+    .turn-banner {
+      background: var(--surface);
+      border: 1px solid var(--blue);
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    #ck-turn-banner { font-size: 18px; font-weight: 800; color: var(--paw); }
+
+    .score-strip {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .team-box {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .team-box.active { border-color: var(--blue); }
+    .team-score { font-size: 28px; font-weight: 800; color: var(--blue); }
+
+    .cricket-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .ck-cell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 6px;
+      text-align: center;
+      font-weight: 700;
       cursor: pointer;
     }
-    .sdt-btn:active { transform: scale(0.94); }
-    .sdt-s { background: rgba(79, 163, 227, 0.20); color: #F4F4F2; border-color: rgba(79, 163, 227, 0.48); }
-    .sdt-d { background: rgba(79, 163, 227, 0.40); color: #F4F4F2; border-color: rgba(79, 163, 227, 0.78); }
-    .sdt-t { background: rgba(227, 38, 139, 0.34); color: #F4F4F2; border-color: rgba(227, 38, 139, 0.72); }
+    .ck-cell.target { background: var(--surface-2); color: var(--text); cursor: default; }
+    .ck-cell.mark-1 { border-color: var(--blue); color: var(--blue); }
+    .ck-cell.mark-2 { border-color: var(--paw); color: var(--paw); }
+    .ck-cell.mark-3 { border-color: var(--pink); background: rgba(227, 38, 139, 0.16); color: #fff; }
+    .ck-spacer { visibility: hidden; }
 
-    /* Larger active team / player banner */
-    #ck-turn-banner {
-      font-size: 1.2rem;
-      font-weight: 700;
-      padding: 10px 14px;
-      line-height: 1.2;
-      background-color: #262628;
-      border-color: rgba(79, 163, 227, 0.65);
-      color: #F2A7C6;
+    .action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
     }
-    @media (max-width: 430px) {
-      #ck-turn-banner { font-size: 1.15rem; }
-      .sdt-btn { height: 36px; font-size: 0.85rem; }
-      .sdt-glyph { height: 36px; }
+
+    .toast {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--surface);
+      border: 1px solid var(--blue);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      z-index: 999;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
     }
+    .toast.show { opacity: 1; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 7px 6px; text-align: left; }
+    th { color: var(--paw); }
   </style>
 </head>
-<body class="bg-brandbg text-chalk min-h-screen antialiased">
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <strong>RILEY'S SOCIAL HOUSE</strong>
+      <span>Milwaukee • Bay View</span>
+    </div>
+    <div class="nav-actions">
+      <button class="ghost" onclick="showScreen('home')">Home</button>
+      <button class="ghost" onclick="requestPin('league')">League</button>
+      <button class="ghost" onclick="requestPin('settings')">Settings</button>
+    </div>
+  </header>
 
-  <!-- Toast notification -->
-  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-cardbg border border-pawtint/50 text-sm font-bold text-chalk shadow-xl opacity-0 pointer-events-none transition-opacity duration-200 max-w-[92vw] text-center"></div>
-
-  <main class="w-full max-w-2xl mx-auto px-3 sm:px-4 py-3 sm:py-5 pb-10">
-
-    <!-- 1. HOME SCREEN -->
+  <main>
+    <!-- HOME -->
     <section id="screen-home" class="screen active">
-      <div class="text-center pt-6 pb-8">
-        <h1 class="text-3xl sm:text-4xl font-black tracking-tight text-chalk">Riley's Dart Scorer</h1>
-        <p class="text-xs font-bold uppercase tracking-widest text-pawtint mt-1.5">Milwaukee • Bay View</p>
-      </div>
-
-      <div class="grid gap-3.5">
-        <button type="button" data-action="go-free-setup" class="tap-btn w-full p-5 rounded-2xl bg-brandblue/20 border-2 border-brandblue text-left flex items-center justify-between">
-          <span class="text-xl font-black text-chalk">Free Play</span>
-          <span class="text-2xl font-black text-brandblue">→</span>
-        </button>
-
-        <button type="button" data-action="open-league" class="tap-btn w-full p-5 rounded-2xl bg-neonrose/20 border-2 border-neonrose text-left flex items-center justify-between">
-          <div>
-            <span class="text-xl font-black text-chalk block">League Mode</span>
-            <span id="home-queue-badge" class="hidden inline-block mt-1 px-2 py-0.5 rounded-full bg-neonrose text-[10px] font-black uppercase tracking-wider text-chalk">0 Pending</span>
-          </div>
-          <span class="text-2xl font-black text-neonrose">→</span>
-        </button>
-
-        <button type="button" data-action="open-settings" class="tap-btn w-full p-4 rounded-2xl bg-cardbg border-2 border-white/15 text-left flex items-center justify-between">
-          <span class="text-lg font-extrabold text-chalk">Settings</span>
-          <span class="text-xl font-black text-pawtint">⚙</span>
-        </button>
+      <div class="card">
+        <h2 style="margin:0 0 6px;">Dart Scorer</h2>
+        <div class="status-row">
+          <span class="pill blue" id="wake-status">Wake Lock: Off</span>
+          <span class="pill pink" id="queue-status">Queued Results: 0</span>
+          <span class="pill" id="schedule-status">Schedule Cache: 0 rows</span>
+        </div>
+        <div class="home-grid">
+          <button class="primary" style="height:54px;font-size:16px;" onclick="startFreePlay()">Free Play Cricket</button>
+          <button class="accent" style="height:54px;font-size:16px;" onclick="requestPin('league')">League Mode (PIN)</button>
+        </div>
       </div>
     </section>
 
-    <!-- 2. PIN ENTRY SCREEN -->
+    <!-- PIN -->
     <section id="screen-pin" class="screen">
-      <div class="screen-header mb-4">
-        <button type="button" data-action="go-home" class="tap-btn rounded-xl bg-cardbg border border-white/20 font-bold text-chalk">← Home</button>
-        <span class="text-sm font-black uppercase tracking-wider text-pawtint truncate">Enter PIN</span>
-        <div class="w-[76px]"></div>
-      </div>
-
-      <div class="bg-cardbg border border-white/15 rounded-2xl p-6 max-w-sm mx-auto text-center">
-        <input id="pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="••••" class="w-full text-center text-2xl font-black tracking-[0.4em] px-4 py-3 rounded-xl bg-brandbg border-2 border-white/20 text-chalk focus:outline-none focus:border-brandblue mb-3" />
-        <p id="pin-error" class="hidden text-xs font-bold text-neonrose mb-3">Incorrect PIN.</p>
-        <button type="button" data-action="submit-pin" class="tap-btn w-full py-3.5 rounded-xl bg-brandblue text-brandbg font-black text-base">Unlock</button>
+      <div class="card pin-wrap">
+        <h3 id="pin-title" style="margin:0;">Enter PIN</h3>
+        <p style="color:var(--muted);font-size:13px;margin:6px 0 0;">Passcode required</p>
+        <div class="pin-dots" id="pin-dots"></div>
+        <div class="pin-pad" id="pin-pad"></div>
       </div>
     </section>
 
-    <!-- 3. SETTINGS SCREEN -->
-    <section id="screen-settings" class="screen">
-      <div class="screen-header mb-4">
-        <button type="button" data-action="go-home" class="tap-btn rounded-xl bg-cardbg border border-white/20 font-bold text-chalk">← Home</button>
-        <span class="text-sm font-black uppercase tracking-wider text-pawtint truncate">Settings</span>
-        <div class="w-[76px]"></div>
-      </div>
-
-      <div class="grid gap-3.5">
-        <!-- Apps Script Webhook URL -->
-        <div class="bg-cardbg border border-white/15 rounded-2xl p-4">
-          <label for="webhook-url-input" class="block text-xs font-black uppercase tracking-wider text-pawtint mb-2">Apps Script Webhook URL</label>
-          <input id="webhook-url-input" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2.5 rounded-xl bg-brandbg border border-white/20 text-sm text-chalk focus:outline-none focus:border-brandblue mb-2.5" />
-          <button type="button" data-action="save-webhook" class="tap-btn w-full py-2.5 rounded-xl bg-brandblue text-brandbg font-black text-sm">Save URL</button>
-        </div>
-
-        <!-- Change PIN -->
-        <div class="bg-cardbg border border-white/15 rounded-2xl p-4">
-          <label for="new-pin-input" class="block text-xs font-black uppercase tracking-wider text-pawtint mb-2">Change PIN</label>
-          <div class="flex gap-2">
-            <input id="new-pin-input" type="password" inputmode="numeric" maxlength="8" placeholder="New PIN (4+ digits)" class="flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-brandbg border border-white/20 text-sm text-chalk focus:outline-none focus:border-brandblue" />
-            <button type="button" data-action="save-new-pin" class="tap-btn px-4 py-2.5 rounded-xl bg-brandblue text-brandbg font-black text-sm whitespace-nowrap">Update</button>
-          </div>
-          <p id="pin-change-msg" class="hidden text-xs font-bold text-pawtint mt-2"></p>
-        </div>
-
-        <!-- CSV Backup -->
-        <div class="bg-cardbg border border-white/15 rounded-2xl p-4">
-          <div class="flex items-center justify-between gap-2 mb-2">
-            <span class="text-xs font-black uppercase tracking-wider text-pawtint">Match Backup</span>
-            <span id="history-count-label" class="text-xs font-bold text-chalk/70">0 saved</span>
-          </div>
-          <button type="button" data-action="export-csv" class="tap-btn w-full py-2.5 rounded-xl bg-brandbg border border-brandblue/70 text-chalk font-black text-sm">Export CSV Backup</button>
-          <p id="csv-export-msg" class="hidden text-xs font-bold text-neonrose mt-2"></p>
-        </div>
-
-        <!-- Offline Queue Sync -->
-        <div class="bg-cardbg border border-white/15 rounded-2xl p-4">
-          <div class="flex items-center justify-between gap-2 mb-2">
-            <span class="text-xs font-black uppercase tracking-wider text-pawtint">Offline League Queue</span>
-            <span id="queue-count-label" class="text-xs font-bold text-chalk/70">0 pending</span>
-          </div>
-          <button type="button" data-action="retry-sync" class="tap-btn w-full py-2.5 rounded-xl bg-neonrose/25 border border-neonrose/70 text-chalk font-black text-sm">Retry Sync</button>
-          <p id="sync-status-msg" class="hidden text-xs font-bold text-pawtint mt-2"></p>
-        </div>
-      </div>
-    </section>
-
-    <!-- 4. FREE PLAY SETUP -->
-    <section id="screen-free-setup" class="screen">
-      <div class="screen-header mb-4">
-        <button type="button" data-action="go-home" class="tap-btn rounded-xl bg-cardbg border border-white/20 font-bold text-chalk">← Home</button>
-        <span class="text-sm font-black uppercase tracking-wider text-pawtint truncate">Free Play</span>
-        <div class="w-[76px]"></div>
-      </div>
-
-      <div class="grid gap-3.5">
-        <div class="bg-cardbg border border-white/15 rounded-2xl p-4">
-          <div class="text-xs font-black uppercase tracking-wider text-pawtint mb-2.5">Game Mode</div>
-          <div class="grid grid-cols-2 gap-2" id="free-mode-grid">
-            <button type="button" data-action="select-free-mode" data-mode="Quick Cricket" class="mode-pill tap-btn py-3 rounded-xl border-2 font-black text-sm">Quick Cricket</button>
-            <button type="button" data-action="select-free-mode" data-mode="Cricket" class="mode-pill tap-btn py-3 rounded-xl border-2 font-black text-sm">Cricket</button>
-            <button type="button" data-action="select-free-mode" data-mode="301" class="mode-pill tap-btn py-3 rounded-xl border-2 font-black text-sm">301</button>
-            <button type="button" data-action="select-free-mode" data-mode="501" class="mode-pill tap-btn py-3 rounded-xl border-2 font-black text-sm">501</button>
-          </div>
-        </div>
-
-        <div class="grid sm:grid-cols-2 gap-3">
-          <div class="bg-cardbg border-2 border-brandblue/60 rounded-2xl p-4">
-            <div class="text-xs font-black uppercase tracking-wider text-brandblue mb-2">Team 1</div>
-            <input id="fp-team-a" type="text" value="Team 1" placeholder="Team 1 Name" class="w-full px-3 py-2 rounded-xl bg-brandbg border border-white/20 text-sm font-bold text-chalk mb-2 focus:outline-none focus:border-brandblue" />
-            <input id="fp-p-a1" type="text" value="Player 1" placeholder="Player 1" class="w-full px-3 py-2 rounded-xl bg-brandbg border border-white/15 text-sm text-chalk mb-2 focus:outline-none focus:border-brandblue" />
-            <input id="fp-p-a2" type="text" value="Player 2" placeholder="Player 2" class="w-full px-3 py-2 rounded-xl bg-brandbg border border-white/15 text-sm text-chalk focus:outline-none focus:border-brandblue" />
-          </div>
-
-          <div class="bg-cardbg border-2 border-neonrose/60 rounded-2xl p-4">
-            <div class="text-xs font-black uppercase tracking-wider text-neonrose mb-2">Team 2</div>
-            <input id="fp-team-b" type="text" value="Team 2" placeholder="Team 2 Name" class="w-full px-3 py-2 rounded-xl bg-brandbg border border-white/20 text-sm font-bold text-chalk mb-2 focus:outline-none focus:border-neonrose" />
-            <input id="fp-p-b1" type="text" value="Player 3" placeholder="Player 3" class="w-full px-3 py-2 rounded-xl bg-brandbg border border-white/15 text-sm text-chalk mb-2 focus:outline-none focus:border-neonrose" />
-            <input id="fp-p-b2" type="text" value="Player 4" placeholder="Player 4" class="w-full px-3 py-2 rounded-xl bg-brandbg border border-white/15 text-sm text-chalk focus:outline-none focus:border-neonrose" />
-          </div>
-        </div>
-
-        <button type="button" data-action="continue-to-order" class="tap-btn w-full py-4 rounded-2xl bg-brandblue text-brandbg font-black text-base">Set Throw Order →</button>
-      </div>
-    </section>
-
-    <!-- 5. LEAGUE MATCH SELECTION -->
+    <!-- LEAGUE -->
     <section id="screen-league" class="screen">
-      <div class="screen-header mb-4">
-        <button type="button" data-action="go-home" class="tap-btn rounded-xl bg-cardbg border border-white/20 font-bold text-chalk">← Home</button>
-        <span class="text-sm font-black uppercase tracking-wider text-pawtint truncate">League Mode</span>
-        <div class="w-[76px]"></div>
-      </div>
-
-      <p class="text-xs font-bold uppercase tracking-wider text-pawtint/80 mb-3 text-center">Quick Cricket • 2-Game Series</p>
-      <div id="league-match-list" class="grid gap-3"></div>
-    </section>
-
-    <!-- 6. THROW ORDER & LINEUP -->
-    <section id="screen-order" class="screen">
-      <div class="screen-header mb-4">
-        <button type="button" data-action="order-back" class="tap-btn rounded-xl bg-cardbg border border-white/20 font-bold text-chalk">← Back</button>
-        <span id="order-header-title" class="text-sm font-black uppercase tracking-wider text-pawtint truncate">Throw Order</span>
-        <button type="button" data-action="reset-order" class="tap-btn rounded-xl bg-cardbg border border-white/20 font-bold text-chalk">Reset</button>
-      </div>
-
-      <p id="order-subtitle" class="text-xs font-semibold text-pawtint text-center mb-3">Tap a player slot to cycle throw order (1&amp;3 / 2&amp;4).</p>
-
-      <div id="order-slots-list" class="grid gap-2.5 mb-4"></div>
-
-      <button type="button" id="order-start-btn" data-action="start-match" class="tap-btn w-full py-4 rounded-2xl bg-brandblue text-brandbg font-black text-base">Start Game</button>
-    </section>
-
-    <!-- 7. CRICKET BOARD -->
-    <section id="screen-cricket-board" class="screen">
-      <div class="screen-header mb-2">
-        <button type="button" data-action="go-home" class="tap-btn rounded-xl bg-cardbg border border-white/20 font-bold text-chalk">← Home</button>
-        <div class="flex items-center gap-1.5 min-w-0 overflow-hidden">
-          <span id="ck-mode-badge" class="px-2.5 py-1 rounded-full bg-pawtint/20 border border-pawtint/40 text-[10px] font-black uppercase tracking-wider text-pawtint shrink-0 whitespace-nowrap">Quick Cricket</span>
-          <span id="ck-game-badge" class="px-2.5 py-1 rounded-full bg-cardbg border border-white/20 text-[10px] font-black uppercase tracking-wider text-chalk shrink-0 whitespace-nowrap">Game 1 of 2</span>
+      <div class="card">
+        <div class="league-bar">
+          <div>
+            <h3 style="margin:0;">League Fixtures</h3>
+            <div class="status-row" style="margin-top:4px;">
+              <span id="league-sync-label">Using cached schedule</span>
+            </div>
+          </div>
+          <div class="league-controls">
+            <input type="date" id="league-date" onchange="renderLeagueMatches()" />
+            <button id="btn-show-all" onclick="toggleShowAll()">Show All</button>
+            <button class="primary" onclick="syncSchedule()">Sync Schedule</button>
+            <button onclick="flushQueue()">Push Queue</button>
+          </div>
         </div>
-        <button type="button" data-action="finish-cricket" class="tap-btn rounded-xl bg-neonrose/25 border border-neonrose/70 font-black text-chalk">Finish</button>
-      </div>
-
-      <div id="ck-turn-banner" class="w-full mb-2 rounded-xl border text-center"></div>
-
-      <div class="grid grid-cols-[1fr_44px_1fr] gap-1.5 items-stretch mb-2">
-        <div id="ck-header-a" class="bg-cardbg border-2 border-brandblue rounded-xl p-2 text-center flex flex-col justify-center">
-          <div id="ck-name-a" class="text-xs font-black text-brandblue truncate">Team 1</div>
-          <div id="ck-score-a" class="hidden text-xl sm:text-2xl font-black text-chalk leading-tight">0</div>
-          <div id="ck-closed-a" class="hidden text-[10px] font-bold text-pawtint uppercase tracking-wider">0/7 Closed</div>
-        </div>
-        <div class="flex items-center justify-center text-[10px] font-black uppercase tracking-wider text-pawtint">VS</div>
-        <div id="ck-header-b" class="bg-cardbg border-2 border-white/15 rounded-xl p-2 text-center flex flex-col justify-center">
-          <div id="ck-name-b" class="text-xs font-black text-neonrose truncate">Team 2</div>
-          <div id="ck-score-b" class="hidden text-xl sm:text-2xl font-black text-chalk leading-tight">0</div>
-          <div id="ck-closed-b" class="hidden text-[10px] font-bold text-pawtint uppercase tracking-wider">0/7 Closed</div>
-        </div>
-      </div>
-
-      <div id="cricket-matrix" class="grid gap-1.5 mb-3"></div>
-
-      <div class="grid grid-cols-2 gap-2.5">
-        <button type="button" data-action="cricket-undo" class="tap-btn py-3.5 rounded-xl bg-cardbg border border-white/20 text-sm font-black text-chalk">↶ Undo</button>
-        <button type="button" data-action="cricket-next-player" class="tap-btn py-3.5 rounded-xl bg-brandblue text-sm font-black text-brandbg">Next Player →</button>
+        <div id="league-matches" class="match-list"></div>
       </div>
     </section>
 
-    <!-- 8. '01 BOARD (301 / 501) -->
-    <section id="screen-01-board" class="screen">
-      <div class="screen-header mb-2">
-        <button type="button" data-action="go-home" class="tap-btn rounded-xl bg-cardbg border border-white/20 font-bold text-chalk">← Home</button>
-        <span id="o1-mode-badge" class="px-2.5 py-1 rounded-full bg-pawtint/20 border border-pawtint/40 text-[10px] font-black uppercase tracking-wider text-pawtint whitespace-nowrap">301</span>
-        <button type="button" data-action="finish-01" class="tap-btn rounded-xl bg-neonrose/25 border border-neonrose/70 font-black text-chalk">Finish</button>
-      </div>
-
-      <div id="o1-turn-banner" class="w-full mb-2.5 rounded-xl bg-cardbg border border-brandblue/65 p-2.5 text-center text-lg font-bold text-pawtint"></div>
-
-      <div class="grid grid-cols-2 gap-2.5 mb-3">
-        <div id="o1-card-a" class="bg-cardbg border-2 border-brandblue rounded-2xl p-3 text-center">
-          <div id="o1-name-a" class="text-xs font-black text-brandblue truncate mb-1">Team 1</div>
-          <div id="o1-score-a" class="text-4xl font-black text-chalk">301</div>
+    <!-- SETUP -->
+    <section id="screen-setup" class="screen">
+      <div class="card">
+        <h3 style="margin:0 0 10px;">Match Setup</h3>
+        <div class="teams-grid">
+          <div>
+            <label style="font-size:12px;color:var(--blue);">Team A</label>
+            <input type="text" id="team-a-name" style="width:100%;margin-top:4px;" />
+            <div class="player-row">
+              <input type="text" id="p-a1" placeholder="Player A1" />
+              <input type="text" id="p-a2" placeholder="Player A2" />
+            </div>
+          </div>
+          <div>
+            <label style="font-size:12px;color:var(--pink);">Team B</label>
+            <input type="text" id="team-b-name" style="width:100%;margin-top:4px;" />
+            <div class="player-row">
+              <input type="text" id="p-b1" placeholder="Player B1" />
+              <input type="text" id="p-b2" placeholder="Player B2" />
+            </div>
+          </div>
         </div>
-        <div id="o1-card-b" class="bg-cardbg border-2 border-white/15 rounded-2xl p-3 text-center">
-          <div id="o1-name-b" class="text-xs font-black text-neonrose truncate mb-1">Team 2</div>
-          <div id="o1-score-b" class="text-4xl font-black text-chalk">301</div>
-        </div>
-      </div>
-
-      <div class="bg-cardbg border border-white/15 rounded-2xl p-3 mb-3">
-        <div class="flex items-center justify-between gap-2 mb-2.5">
-          <span class="text-xs font-black uppercase tracking-wider text-pawtint">Turn Score</span>
-          <span id="o1-entry-display" class="text-2xl font-black text-chalk tabular-nums">0</span>
-        </div>
-        <div class="grid grid-cols-3 gap-2">
-          <button type="button" data-action="o1-digit" data-val="1" class="tap-btn py-3.5 rounded-xl bg-brandbg border border-white/15 text-lg font-black text-chalk">1</button>
-          <button type="button" data-action="o1-digit" data-val="2" class="tap-btn py-3.5 rounded-xl bg-brandbg border border-white/15 text-lg font-black text-chalk">2</button>
-          <button type="button" data-action="o1-digit" data-val="3" class="tap-btn py-3.5 rounded-xl bg-brandbg border border-white/15 text-lg font-black text-chalk">3</button>
-          <button type="button" data-action="o1-digit" data-val="4" class="tap-btn py-3.5 rounded-xl bg-brandbg border border-white/15 text-lg font-black text-chalk">4</button>
-          <button type="button" data-action="o1-digit" data-val="5" class="tap-btn py-3.5 rounded-xl bg-brandbg border border-white/15 text-lg font-black text-chalk">5</button>
-          <button type="button" data-action="o1-digit" data-val="6" class="tap-btn py-3.5 rounded-xl bg-brandbg border border-white/15 text-lg font-black text-chalk">6</button>
-          <button type="button" data-action="o1-digit" data-val="7" class="tap-btn py-3.5 rounded-xl bg-brandbg border border-white/15 text-lg font-black text-chalk">7</button>
-          <button type="button" data-action="o1-digit" data-val="8" class="tap-btn py-3.5 rounded-xl bg-brandbg border border-white/15 text-lg font-black text-chalk">8</button>
-          <button type="button" data-action="o1-digit" data-val="9" class="tap-btn py-3.5 rounded-xl bg-brandbg border border-white/15 text-lg font-black text-chalk">9</button>
-          <button type="button" data-action="o1-clear" class="tap-btn py-3.5 rounded-xl bg-neonrose/20 border border-neonrose/60 text-sm font-black text-chalk">Clear</button>
-          <button type="button" data-action="o1-digit" data-val="0" class="tap-btn py-3.5 rounded-xl bg-brandbg border border-white/15 text-lg font-black text-chalk">0</button>
-          <button type="button" data-action="o1-submit" class="tap-btn py-3.5 rounded-xl bg-brandblue text-sm font-black text-brandbg">Enter</button>
+        <div class="action-bar">
+          <button class="primary" onclick="beginMatch()">Start Match</button>
+          <button onclick="showScreen('home')">Cancel</button>
         </div>
       </div>
-
-      <button type="button" data-action="o1-undo" class="tap-btn w-full py-3.5 rounded-xl bg-cardbg border border-white/20 text-sm font-black text-chalk">↶ Undo</button>
     </section>
 
-    <!-- 9. SUMMARY / END OF GAME -->
-    <section id="screen-summary" class="screen">
-      <div class="screen-header mb-4">
-        <button type="button" data-action="go-home" class="tap-btn rounded-xl bg-cardbg border border-white/20 font-bold text-chalk">← Home</button>
-        <span class="text-sm font-black uppercase tracking-wider text-pawtint truncate">Game Complete</span>
-        <div class="w-[76px]"></div>
+    <!-- CRICKET -->
+    <section id="screen-cricket" class="screen">
+      <div class="turn-banner">
+        <div id="ck-turn-banner">Turn</div>
+        <div style="display:flex;gap:6px;">
+          <button onclick="undoTurn()">Undo</button>
+          <button onclick="nextPlayer()">Next Player</button>
+          <button class="accent" onclick="finishMatch()">Finish</button>
+        </div>
       </div>
 
-      <div class="bg-cardbg border-2 border-brandblue/60 rounded-2xl p-5 text-center mb-4">
-        <div id="sum-subtitle" class="text-xs font-black uppercase tracking-widest text-pawtint mb-1">Winner</div>
-        <h2 id="sum-winner-name" class="text-3xl font-black text-chalk">Team 1</h2>
-        <p id="sum-score-line" class="text-sm font-bold text-brandblue mt-1"></p>
+      <div class="score-strip">
+        <div class="team-box active" id="box-a">
+          <div id="label-a" style="font-weight:700;">Team A</div>
+          <div class="team-score" id="score-a">0</div>
+        </div>
+        <div class="vs">VS</div>
+        <div class="team-box" id="box-b">
+          <div id="label-b" style="font-weight:700;">Team B</div>
+          <div class="team-score" id="score-b">0</div>
+        </div>
       </div>
 
-      <div class="bg-cardbg border border-white/15 rounded-2xl p-3 mb-4 overflow-x-auto">
-        <table class="w-full text-left border-collapse text-xs">
+      <div class="card" style="padding:10px;">
+        <div class="cricket-grid" id="cricket-grid"></div>
+      </div>
+
+      <div class="card">
+        <h4 style="margin:0 0 8px;">Player MPR Stats</h4>
+        <table>
           <thead>
-            <tr class="border-b border-white/15 text-pawtint uppercase">
-              <th class="py-2 pr-2 font-black">Player</th>
-              <th class="py-2 px-1.5 text-center font-black">Rds</th>
-              <th class="py-2 px-1.5 text-center font-black">S/D/T</th>
-              <th class="py-2 px-1.5 text-center font-black">Marks</th>
-              <th class="py-2 pl-1.5 text-right font-black">MPR</th>
-            </tr>
+            <tr><th>Player</th><th>Team</th><th>Rounds</th><th>S</th><th>D</th><th>T</th><th>MPR</th></tr>
           </thead>
-          <tbody id="sum-stats-body"></tbody>
+          <tbody id="stats-body"></tbody>
         </table>
       </div>
-
-      <div id="sum-actions" class="grid gap-2.5"></div>
     </section>
 
+    <!-- SETTINGS -->
+    <section id="screen-settings" class="screen">
+      <div class="card">
+        <h3 style="margin:0 0 10px;">Settings</h3>
+        <label style="font-size:12px;color:var(--muted);">Google Apps Script Web App URL (/exec)</label>
+        <input type="text" id="webhook-url" placeholder="https://script.google.com/macros/s/.../exec" style="width:100%;margin:6px 0 12px;" />
+
+        <label style="font-size:12px;color:var(--muted);">PIN Code</label>
+        <input type="text" id="pin-setting" maxlength="8" style="width:180px;display:block;margin:6px 0 12px;" />
+
+        <div class="action-bar">
+          <button class="primary" onclick="saveSettings()">Save Settings</button>
+          <button onclick="syncSchedule()">Test Schedule Pull</button>
+          <button onclick="flushQueue()">Flush Offline Queue</button>
+        </div>
+      </div>
+    </section>
   </main>
+</div>
 
-  <script>
-    (function () {
-      'use strict';
+<div class="toast" id="toast"></div>
 
-      // ============================================================
-      // CONSTANTS & DEFAULT DATA
-      // ============================================================
-      const DEFAULT_PIN = '1234';
-      const STORAGE_KEYS = {
-        PIN: 'qc_pin',
-        WEBHOOK: 'qc_webhook_url',
-        COMPLETED: 'qc_completed_ids',
-        PENDING: 'qc_pending_queue',
-        HISTORY: 'qc_match_history'
+<script>
+const DEFAULT_PIN = '1234';
+const TARGETS = [20, 19, 18, 17, 16, 15, 'BULL'];
+
+const STORAGE_KEYS = {
+  webhook: 'rsh_webhook_url',
+  pin: 'rsh_pin',
+  schedule: 'rsh_cached_schedule',
+  scheduleSyncedAt: 'rsh_schedule_synced_at',
+  queue: 'rsh_result_queue'
+};
+
+let pinPurpose = 'settings';
+let pinBuffer = '';
+let showAllDates = false;
+let wakeLock = null;
+let undoStack = [];
+
+let match = {
+  mode: 'Free Play',
+  matchId: '',
+  game: 1,
+  matchStarted: false,
+  pendingGame2: false,
+  activeTeam: 'A',
+  activePlayerIdx: 0,
+  teams: { A: 'Team A', B: 'Team B' },
+  players: [],
+  scores: { A: 0, B: 0 },
+  marks: {}
+};
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+function getTodayLocal() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function showScreen(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(`screen-${name}`).classList.add('active');
+  updateStatusPills();
+}
+
+function updateStatusPills() {
+  const q = getQueue();
+  const sched = getCachedSchedule();
+  document.getElementById('queue-status').textContent = `Queued Results: ${q.length}`;
+  document.getElementById('schedule-status').textContent = `Schedule Cache: ${sched.length} rows`;
+}
+
+function getWebhook() { return (localStorage.getItem(STORAGE_KEYS.webhook) || '').trim(); }
+function getPin() { return (localStorage.getItem(STORAGE_KEYS.pin) || DEFAULT_PIN).trim(); }
+function getQueue() { try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.queue) || '[]'); } catch { return []; } }
+function setQueue(arr) { localStorage.setItem(STORAGE_KEYS.queue, JSON.stringify(arr)); updateStatusPills(); }
+function getCachedSchedule() { try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.schedule) || '[]'); } catch { return []; } }
+
+/* Wake Lock */
+async function requestWakeLock() {
+  try {
+    if ('wakeLock' in navigator && !wakeLock) {
+      wakeLock = await navigator.wakeLock.request('screen');
+      document.getElementById('wake-status').textContent = 'Wake Lock: Active';
+      wakeLock.addEventListener('release', () => {
+        wakeLock = null;
+        document.getElementById('wake-status').textContent = 'Wake Lock: Off';
+      });
+    }
+  } catch (_) {}
+}
+
+/* PIN Flow */
+function requestPin(purpose) {
+  pinPurpose = purpose;
+  pinBuffer = '';
+  document.getElementById('pin-title').textContent = purpose === 'league' ? 'League Mode PIN' : 'Settings PIN';
+  renderPinDots();
+  showScreen('pin');
+}
+
+function renderPinDots() {
+  const dots = document.getElementById('pin-dots');
+  dots.innerHTML = '';
+  for (let i = 0; i < 4; i++) {
+    const d = document.createElement('div');
+    d.className = 'pin-dot' + (i < pinBuffer.length ? ' filled' : '');
+    dots.appendChild(d);
+  }
+}
+
+function initPinPad() {
+  const pad = document.getElementById('pin-pad');
+  const keys = ['1','2','3','4','5','6','7','8','9','C','0','OK'];
+  pad.innerHTML = '';
+  keys.forEach(k => {
+    const btn = document.createElement('button');
+    btn.textContent = k;
+    if (k === 'OK') btn.className = 'primary';
+    btn.onclick = () => {
+      if (k === 'C') pinBuffer = '';
+      else if (k === 'OK') verifyPin();
+      else if (pinBuffer.length < 8) {
+        pinBuffer += k;
+        if (pinBuffer.length === 4 && getPin().length === 4) verifyPin();
+      }
+      renderPinDots();
+    };
+    pad.appendChild(btn);
+  });
+}
+
+function verifyPin() {
+  if (pinBuffer === getPin()) {
+    pinBuffer = '';
+    if (pinPurpose === 'league') {
+      document.getElementById('league-date').value = getTodayLocal();
+      showAllDates = false;
+      document.getElementById('btn-show-all').textContent = 'Show All';
+      renderLeagueMatches();
+      showScreen('league');
+      if (getWebhook()) syncSchedule(true);
+    } else {
+      document.getElementById('webhook-url').value = getWebhook();
+      document.getElementById('pin-setting').value = getPin();
+      showScreen('settings');
+    }
+  } else {
+    pinBuffer = '';
+    renderPinDots();
+    toast('Incorrect PIN');
+  }
+}
+
+function saveSettings() {
+  localStorage.setItem(STORAGE_KEYS.webhook, document.getElementById('webhook-url').value.trim());
+  const nextPin = document.getElementById('pin-setting').value.trim() || DEFAULT_PIN;
+  localStorage.setItem(STORAGE_KEYS.pin, nextPin);
+  toast('Settings saved');
+}
+
+/* Schedule Pull + Date Filter */
+function pickField(row, names) {
+  for (const n of names) {
+    if (row[n] !== undefined && row[n] !== null && String(row[n]).trim() !== '') {
+      return String(row[n]).trim();
+    }
+  }
+  return '';
+}
+
+function normalizeDate(val) {
+  if (!val) return '';
+  const s = String(val).trim();
+  const iso = s.match(/^(\d{4}-\d{2}-\d{2})/);
+  return iso ? iso[1] : s;
+}
+
+async function syncSchedule(silent = false) {
+  const url = getWebhook();
+  if (!url) {
+    if (!silent) toast('Add Apps Script URL in Settings first');
+    return;
+  }
+  try {
+    const res = await fetch(url, { method: 'GET' });
+    const data = await res.json();
+    if (!data.ok || !Array.isArray(data.matches)) throw new Error(data.error || 'Bad schedule response');
+    localStorage.setItem(STORAGE_KEYS.schedule, JSON.stringify(data.matches));
+    localStorage.setItem(STORAGE_KEYS.scheduleSyncedAt, new Date().toLocaleTimeString());
+    updateStatusPills();
+    renderLeagueMatches();
+    if (!silent) toast(`Synced ${data.matches.length} schedule rows`);
+  } catch (err) {
+    if (!silent) toast('Sync failed — using cache');
+  }
+}
+
+function toggleShowAll() {
+  showAllDates = !showAllDates;
+  document.getElementById('btn-show-all').textContent = showAllDates ? 'Today Only' : 'Show All';
+  renderLeagueMatches();
+}
+
+function renderLeagueMatches() {
+  const container = document.getElementById('league-matches');
+  const all = getCachedSchedule();
+  const selectedDate = document.getElementById('league-date').value || getTodayLocal();
+  const syncedAt = localStorage.getItem(STORAGE_KEYS.scheduleSyncedAt);
+
+  document.getElementById('league-sync-label').textContent = syncedAt
+    ? `Last synced: ${syncedAt} • Showing ${showAllDates ? 'all dates' : selectedDate}`
+    : `Cached schedule • Showing ${showAllDates ? 'all dates' : selectedDate}`;
+
+  const filtered = showAllDates
+    ? all
+    : all.filter(row => normalizeDate(pickField(row, ['date', 'match date', 'day'])) === selectedDate);
+
+  if (!filtered.length) {
+    container.innerHTML = `<div class="match-card"><div>No fixtures for ${selectedDate}. Check <strong>Scorer Schedule</strong> or tap <strong>Show All</strong>.</div></div>`;
+    return;
+  }
+
+  container.innerHTML = '';
+  filtered.forEach((row, idx) => {
+    const matchId = pickField(row, ['match id', 'matchid', 'id']) || `M-${idx + 1}`;
+    const board = pickField(row, ['board', 'lane']) || 'Board';
+    const teamA = pickField(row, ['team 1', 'teama', 'home', 'team a']) || 'Team A';
+    const teamB = pickField(row, ['team 2', 'teamb', 'away', 'team b']) || 'Team B';
+    const dateStr = normalizeDate(pickField(row, ['date', 'match date', 'day']));
+    const pA = pickField(row, ['players 1', 'players a', 'home players']).split(/[,|]/).map(s => s.trim()).filter(Boolean);
+    const pB = pickField(row, ['players 2', 'players b', 'away players']).split(/[,|]/).map(s => s.trim()).filter(Boolean);
+
+    const card = document.createElement('div');
+    card.className = 'match-card';
+    card.innerHTML = `
+      <div>
+        <div class="match-meta">${dateStr || 'Unscheduled'} • ${board} • ${matchId}</div>
+        <div class="match-teams">${teamA} <span class="vs">vs</span> ${teamB}</div>
+      </div>
+      <button class="primary" onclick='loadLeagueMatch(${JSON.stringify({ matchId, teamA, teamB, pA, pB })})'>Load Match</button>
+    `;
+    container.appendChild(card);
+  });
+}
+
+function loadLeagueMatch(m) {
+  match.mode = 'League Mode';
+  match.matchId = m.matchId;
+  match.game = 1;
+  match.matchStarted = false;
+  match.pendingGame2 = false;
+  document.getElementById('team-a-name').value = m.teamA;
+  document.getElementById('team-b-name').value = m.teamB;
+  document.getElementById('p-a1').value = m.pA[0] || '';
+  document.getElementById('p-a2').value = m.pA[1] || '';
+  document.getElementById('p-b1').value = m.pB[0] || '';
+  document.getElementById('p-b2').value = m.pB[1] || '';
+  setNameInputsLocked(false);
+  showScreen('setup');
+}
+
+function startFreePlay() {
+  match.mode = 'Free Play';
+  match.matchId = `FP-${Date.now().toString().slice(-6)}`;
+  match.game = 1;
+  match.matchStarted = false;
+  match.pendingGame2 = false;
+  setNameInputsLocked(false);
+  showScreen('setup');
+}
+
+function setNameInputsLocked(locked) {
+  ['team-a-name','team-b-name','p-a1','p-a2','p-b1','p-b2'].forEach(id => {
+    document.getElementById(id).disabled = locked;
+  });
+}
+
+function beginMatch() {
+  const teamA = document.getElementById('team-a-name').value.trim() || 'Team A';
+  const teamB = document.getElementById('team-b-name').value.trim() || 'Team B';
+  const aNames = [document.getElementById('p-a1').value.trim() || 'A1', document.getElementById('p-a2').value.trim() || 'A2'];
+  const bNames = [document.getElementById('p-b1').value.trim() || 'B1', document.getElementById('p-b2').value.trim() || 'B2'];
+
+  match.teams = { A: teamA, B: teamB };
+  match.players = [
+    ...aNames.map(name => ({ name, team: 'A', rounds: 0, darts: 0, s: 0, d: 0, t: 0, marks: 0 })),
+    ...bNames.map(name => ({ name, team: 'B', rounds: 0, darts: 0, s: 0, d: 0, t: 0, marks: 0 }))
+  ];
+  match.scores = { A: 0, B: 0 };
+  match.marks = {};
+  TARGETS.forEach(t => { match.marks[t] = { A: 0, B: 0 }; });
+  match.activeTeam = 'A';
+  match.activePlayerIdx = 0;
+  match.matchStarted = true;
+  undoStack = [];
+
+  setNameInputsLocked(true);
+  requestWakeLock();
+  renderCricket();
+  showScreen('cricket');
+}
+
+function snapshot() {
+  undoStack.push(JSON.stringify({
+    scores: match.scores,
+    marks: match.marks,
+    players: match.players,
+    activeTeam: match.activeTeam,
+    activePlayerIdx: match.activePlayerIdx
+  }));
+}
+
+function undoTurn() {
+  const prev = undoStack.pop();
+  if (!prev) return;
+  const parsed = JSON.parse(prev);
+  Object.assign(match, parsed);
+  renderCricket();
+}
+
+function hitTarget(target) {
+  snapshot();
+  const team = match.activeTeam;
+  const opp = team === 'A' ? 'B' : 'A';
+  const currentMarks = match.marks[target][team];
+  const player = getActivePlayer();
+
+  if (currentMarks < 3) {
+    match.marks[target][team] = Math.min(3, currentMarks + 1);
+    player.s += 1;
+    player.marks += 1;
+  } else if (match.marks[target][opp] < 3) {
+    const val = target === 'BULL' ? 25 : target;
+    match.scores[team] += val;
+    player.marks += 1;
+  }
+  player.darts += 1;
+  renderCricket();
+}
+
+function nextPlayer() {
+  const active = getActivePlayer();
+  if (active) active.rounds += 1;
+  const teamPlayers = match.players.filter(p => p.team === match.activeTeam);
+  const pos = teamPlayers.indexOf(active);
+  const nextTeam = match.activeTeam === 'A' ? 'B' : 'A';
+  const nextTeamPlayers = match.players.filter(p => p.team === nextTeam);
+  match.activeTeam = nextTeam;
+  match.activePlayerIdx = (pos + (nextTeam === 'A' ? 1 : 0)) % nextTeamPlayers.length;
+  renderCricket();
+}
+
+function getActivePlayer() {
+  const list = match.players.filter(p => p.team === match.activeTeam);
+  return list[match.activePlayerIdx % list.length];
+}
+
+function markGlyph(n) {
+  if (n === 1) return '/';
+  if (n === 2) return 'X';
+  if (n >= 3) return '⊗';
+  return '·';
+}
+
+function renderCricket() {
+  const p = getActivePlayer();
+  document.getElementById('ck-turn-banner').textContent = `${match.teams[match.activeTeam]} — ${p ? p.name : ''}`;
+  document.getElementById('label-a').textContent = match.teams.A;
+  document.getElementById('label-b').textContent = match.teams.B;
+  document.getElementById('score-a').textContent = match.scores.A;
+  document.getElementById('score-b').textContent = match.scores.B;
+  document.getElementById('box-a').classList.toggle('active', match.activeTeam === 'A');
+  document.getElementById('box-b').classList.toggle('active', match.activeTeam === 'B');
+
+  const grid = document.getElementById('cricket-grid');
+  grid.innerHTML = '';
+  TARGETS.forEach(t => {
+    const aM = match.marks[t].A;
+    const bM = match.marks[t].B;
+
+    const cTarget = document.createElement('div');
+    cTarget.className = 'ck-cell target';
+    cTarget.textContent = t;
+
+    const cA = document.createElement('div');
+    cA.className = `ck-cell mark-${aM}`;
+    cA.textContent = `A: ${markGlyph(aM)}`;
+    if (match.activeTeam === 'A') cA.onclick = () => hitTarget(t);
+
+    const cB = document.createElement('div');
+    cB.className = `ck-cell mark-${bM}`;
+    cB.textContent = `B: ${markGlyph(bM)}`;
+    if (match.activeTeam === 'B') cB.onclick = () => hitTarget(t);
+
+    const cAct = document.createElement('div');
+    cAct.className = 'ck-cell';
+    cAct.textContent = '+1';
+    cAct.onclick = () => hitTarget(t);
+
+    grid.append(cTarget, cA, cB, cAct);
+  });
+
+  const tbody = document.getElementById('stats-body');
+  tbody.innerHTML = match.players.map(pl => {
+    const rounds = Math.max(1, pl.rounds || Math.ceil((pl.darts || 0) / 3));
+    const mpr = (pl.marks / rounds).toFixed(2);
+    return `<tr><td>${pl.name}</td><td>${match.teams[pl.team]}</td><td>${pl.rounds}</td><td>${pl.s}</td><td>${pl.d}</td><td>${pl.t}</td><td>${mpr}</td></tr>`;
+  }).join('');
+}
+
+function finishMatch() {
+  const winnerTeam = match.scores.A >= match.scores.B ? match.teams.A : match.teams.B;
+  const payload = {
+    matchId: match.matchId,
+    mode: match.mode,
+    game: match.game,
+    winnerTeam,
+    players: match.players.map(pl => {
+      const rounds = Math.max(1, pl.rounds || Math.ceil((pl.darts || 0) / 3));
+      return {
+        team: match.teams[pl.team],
+        name: pl.name,
+        rounds: pl.rounds,
+        darts: pl.darts,
+        s: pl.s,
+        d: pl.d,
+        t: pl.t,
+        marks: pl.marks,
+        mpr: Number((pl.marks / rounds).toFixed(2))
       };
-      const CRICKET_TARGETS = ['20', '19', '18', '17', '16', '15', 'BULL'];
-      const TARGET_POINTS = { '20': 20, '19': 19, '18': 18, '17': 17, '16': 16, '15': 15, 'BULL': 25 };
+    })
+  };
 
-      const MOCK_LEAGUE_MATCHES = [
-        {
-          id: 'w1-m1',
-          week: 'Week 1 • Board 1',
-          teams: ['Flight Club', 'Triple Twenty'],
-          players: [
-            { name: 'Sam B.', teamIdx: 0 },
-            { name: 'Alex R.', teamIdx: 0 },
-            { name: 'Jordan K.', teamIdx: 1 },
-            { name: 'Taylor M.', teamIdx: 1 }
-          ]
-        },
-        {
-          id: 'w1-m2',
-          week: 'Week 1 • Board 2',
-          teams: ['Oche Legends', 'Bull Rush'],
-          players: [
-            { name: 'Casey D.', teamIdx: 0 },
-            { name: 'Morgan P.', teamIdx: 0 },
-            { name: 'Riley S.', teamIdx: 1 },
-            { name: 'Drew T.', teamIdx: 1 }
-          ]
-        },
-        {
-          id: 'w1-m3',
-          week: 'Week 1 • Board 3',
-          teams: ['Milwaukee Dart Co.', 'Ton 80s'],
-          players: [
-            { name: 'Jamie L.', teamIdx: 0 },
-            { name: 'Pat W.', teamIdx: 0 },
-            { name: 'Chris N.', teamIdx: 1 },
-            { name: 'Devon H.', teamIdx: 1 }
-          ]
-        }
-      ];
+  downloadCsvBackup(payload);
+  const q = getQueue();
+  q.push(payload);
+  setQueue(q);
+  flushQueue();
 
-      // ============================================================
-      // STATE
-      // ============================================================
-      const state = {
-        currentScreen: 'screen-home',
-        pinPurpose: 'settings', // 'settings'
-        isLeague: false,
-        leagueMatchId: null,
-        gameMode: 'Quick Cricket', // 'Quick Cricket' | 'Cricket' | '301' | '501'
-        gameNumber: 1,
-        totalGames: 1,
-        pendingGame2: false,
-        matchStarted: false,
-        teams: ['Team 1', 'Team 2'],
-        // Always 4 slots alternating 0, 1, 0, 1 (1&3 / 2&4)
-        baseOrder: [],
-        order: [],
-        turnIdx: 0,
-        // Cricket state
-        marks: [{}, {}],
-        scores: [0, 0],
-        playerStats: {}, // keyed by playerName -> { rounds, s, d, t, teamIdx }
-        cricketHistory: [],
-        // '01 state
-        o1Scores: [301, 301],
-        o1Entry: '',
-        o1History: [],
-        // Wake lock
-        wakeLockSentinel: null,
-        lastWinnerIdx: 0
-      };
+  match.matchStarted = false;
+  setNameInputsLocked(false);
+  showScreen('home');
+  toast(`Match saved — Winner: ${winnerTeam}`);
+}
 
-      // ============================================================
-      // DOM & STORAGE HELPERS
-      // ============================================================
-      function $(id) {
-        return document.getElementById(id);
-      }
+function downloadCsvBackup(payload) {
+  const headers = ['Date','Match ID','Mode','Game','Team','Player','Rounds','Darts','S','D','T','Marks','MPR','Winner'];
+  const stamp = new Date().toISOString();
+  const rows = payload.players.map(p => [
+    stamp, payload.matchId, payload.mode, payload.game,
+    p.team, p.name, p.rounds, p.darts, p.s, p.d, p.t, p.marks, p.mpr,
+    p.team === payload.winnerTeam ? 'W' : 'L'
+  ]);
+  const csv = [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `rsh-match-${payload.matchId || 'result'}.csv`;
+  a.click();
+}
 
-      function readJson(key, fallback) {
-        try {
-          const raw = localStorage.getItem(key);
-          return raw ? JSON.parse(raw) : fallback;
-        } catch (e) {
-          return fallback;
-        }
-      }
-
-      function writeJson(key, val) {
-        try {
-          localStorage.setItem(key, JSON.stringify(val));
-        } catch (e) {
-          // ignore quota errors
-        }
-      }
-
-      function getSavedPin() {
-        try {
-          const p = localStorage.getItem(STORAGE_KEYS.PIN);
-          return p && p.trim() ? p.trim() : DEFAULT_PIN;
-        } catch (e) {
-          return DEFAULT_PIN;
-        }
-      }
-
-      let toastTimer = null;
-      function showToast(msg) {
-        const el = $('toast');
-        if (!el) return;
-        el.textContent = msg;
-        el.classList.remove('opacity-0');
-        el.classList.add('opacity-100');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => {
-          el.classList.remove('opacity-100');
-          el.classList.add('opacity-0');
-        }, 2200);
-      }
-
-      // ============================================================
-      // REQUIRED CORE HELPERS
-      // ============================================================
-      function getActivePlayer() {
-        if (!state.order.length) return { name: 'Player 1', teamIdx: 0 };
-        const idx = state.turnIdx % state.order.length;
-        return state.order[idx] || state.order[0];
-      }
-
-      function getActiveTeamIdx() {
-        return getActivePlayer().teamIdx === 1 ? 1 : 0;
-      }
-
-      function getActiveTeamName() {
-        const tIdx = getActiveTeamIdx();
-        return state.teams[tIdx] || ('Team ' + (tIdx + 1));
-      }
-
-      function cloneCricketSnapshot() {
-        return {
-          turnIdx: state.turnIdx,
-          marks: [Object.assign({}, state.marks[0]), Object.assign({}, state.marks[1])],
-          scores: [state.scores[0], state.scores[1]],
-          playerStats: JSON.parse(JSON.stringify(state.playerStats))
-        };
-      }
-
-      function renderMarkGlyph(count) {
-        if (!count || count <= 0) {
-          return '<span class="text-white/25 font-black text-base">—</span>';
-        }
-        if (count === 1) {
-          return '<span class="text-brandblue font-black text-xl leading-none">/</span>';
-        }
-        if (count === 2) {
-          return '<span class="text-pawtint font-black text-lg leading-none">X</span>';
-        }
-        return '<span class="w-6 h-6 rounded-full border-2 border-neonrose text-neonrose font-black text-xs flex items-center justify-center leading-none">✕</span>';
-      }
-
-      // ============================================================
-      // SCREEN WAKE LOCK
-      // ============================================================
-      async function requestWakeLock() {
-        try {
-          if (!('wakeLock' in navigator)) return;
-          if (state.wakeLockSentinel) return;
-          state.wakeLockSentinel = await navigator.wakeLock.request('screen');
-          state.wakeLockSentinel.addEventListener('release', () => {
-            state.wakeLockSentinel = null;
-          });
-        } catch (e) {
-          state.wakeLockSentinel = null;
-        }
-      }
-
-      async function releaseWakeLock() {
-        try {
-          if (state.wakeLockSentinel) {
-            await state.wakeLockSentinel.release();
-            state.wakeLockSentinel = null;
-          }
-        } catch (e) {
-          state.wakeLockSentinel = null;
-        }
-      }
-
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') {
-          if (state.currentScreen === 'screen-cricket-board' || state.currentScreen === 'screen-01-board') {
-            requestWakeLock();
-          }
-        }
+async function flushQueue() {
+  const url = getWebhook();
+  const q = getQueue();
+  if (!url || !q.length) return;
+  const remaining = [];
+  for (const item of q) {
+    try {
+      await fetch(url, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(item)
       });
-
-      // ============================================================
-      // NAVIGATION
-      // ============================================================
-      function showScreen(screenId) {
-        document.querySelectorAll('.screen').forEach(sec => sec.classList.remove('active'));
-        const target = $(screenId);
-        if (target) target.classList.add('active');
-        state.currentScreen = screenId;
-
-        if (screenId === 'screen-cricket-board' || screenId === 'screen-01-board') {
-          requestWakeLock();
-        } else {
-          releaseWakeLock();
-        }
-
-        if (screenId === 'screen-home') {
-          updateHomeBadges();
-        } else if (screenId === 'screen-settings') {
-          populateSettings();
-        } else if (screenId === 'screen-league') {
-          renderLeagueList();
-        }
-      }
-
-      function updateHomeBadges() {
-        const queue = readJson(STORAGE_KEYS.PENDING, []);
-        const badge = $('home-queue-badge');
-        if (!badge) return;
-        if (queue.length > 0) {
-          badge.textContent = queue.length + ' Pending';
-          badge.classList.remove('hidden');
-        } else {
-          badge.classList.add('hidden');
-        }
-      }
-
-      // ============================================================
-      // STATS & CSV BACKUP
-      // ============================================================
-      function ensurePlayerStats() {
-        state.playerStats = {};
-        state.order.forEach(p => {
-          state.playerStats[p.name] = { rounds: 0, s: 0, d: 0, t: 0, teamIdx: p.teamIdx };
-        });
-      }
-
-      function calcPlayerDerived(st) {
-        const s = st.s || 0;
-        const d = st.d || 0;
-        const t = st.t || 0;
-        const rounds = st.rounds || 0;
-        const marks = s + (d * 2) + (t * 3);
-        const darts = rounds * 3;
-        const mpr = rounds > 0 ? (marks / rounds) : 0;
-        return { rounds, darts, s, d, t, marks, mpr };
-      }
-
-      function buildMatchRecord(winnerTeamIdx) {
-        const winnerTeam = state.teams[winnerTeamIdx] || 'Team 1';
-        const players = state.order.map(p => {
-          const st = state.playerStats[p.name] || { rounds: 0, s: 0, d: 0, t: 0, teamIdx: p.teamIdx };
-          const drv = calcPlayerDerived(st);
-          return {
-            team: state.teams[p.teamIdx] || ('Team ' + (p.teamIdx + 1)),
-            name: p.name,
-            rounds: drv.rounds,
-            darts: drv.darts,
-            s: drv.s,
-            d: drv.d,
-            t: drv.t,
-            marks: drv.marks,
-            mpr: Number(drv.mpr.toFixed(2))
-          };
-        });
-        return {
-          date: new Date().toISOString(),
-          matchId: state.leagueMatchId || ('free-' + Date.now()),
-          mode: state.gameMode,
-          game: state.gameNumber,
-          isLeague: state.isLeague,
-          winnerTeam,
-          players
-        };
-      }
-
-      function saveMatchToHistory(winnerTeamIdx) {
-        const record = buildMatchRecord(winnerTeamIdx);
-        const history = readJson(STORAGE_KEYS.HISTORY, []);
-        history.push(record);
-        // Keep last 100 entries
-        const trimmed = history.slice(-100);
-        writeJson(STORAGE_KEYS.HISTORY, trimmed);
-        return record;
-      }
-
-      function csvEscape(val) {
-        const s = String(val == null ? '' : val);
-        if (/[",\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
-        return s;
-      }
-
-      function exportCsvBackup(fromSettings) {
-        const history = readJson(STORAGE_KEYS.HISTORY, []);
-        const msgEl = $('csv-export-msg');
-        if (!history.length) {
-          if (fromSettings && msgEl) {
-            msgEl.textContent = 'No saved matches yet.';
-            msgEl.classList.remove('hidden');
-          }
-          return;
-        }
-        if (msgEl) msgEl.classList.add('hidden');
-
-        const header = ['Date', 'Match ID', 'Mode', 'Game', 'Team', 'Player', 'Rounds', 'Darts', 'S', 'D', 'T', 'Marks', 'MPR', 'Winner'];
-        const rows = [header.join(',')];
-
-        history.forEach(m => {
-          (m.players || []).forEach(p => {
-            rows.push([
-              m.date || '',
-              m.matchId || '',
-              m.mode || '',
-              m.game || 1,
-              p.team || '',
-              p.name || '',
-              p.rounds || 0,
-              p.darts || 0,
-              p.s || 0,
-              p.d || 0,
-              p.t || 0,
-              p.marks || 0,
-              p.mpr != null ? p.mpr : 0,
-              p.team === m.winnerTeam ? 'W' : 'L'
-            ].map(csvEscape).join(','));
-          });
-        });
-
-        const dateStr = new Date().toISOString().slice(0, 10);
-        const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'dart-scorer-backup-' + dateStr + '.csv';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-        if (fromSettings) showToast('CSV backup downloaded');
-      }
-
-      // ============================================================
-      // LEAGUE OFFLINE SYNC
-      // ============================================================
-      async function syncPendingQueue(showFeedback) {
-        const queue = readJson(STORAGE_KEYS.PENDING, []);
-        const statusEl = $('sync-status-msg');
-        if (!queue.length) {
-          if (showFeedback && statusEl) {
-            statusEl.textContent = 'Queue is empty.';
-            statusEl.classList.remove('hidden');
-          }
-          return;
-        }
-        const webhook = (localStorage.getItem(STORAGE_KEYS.WEBHOOK) || '').trim();
-        if (!webhook) {
-          if (showFeedback && statusEl) {
-            statusEl.textContent = 'Set an Apps Script Webhook URL first.';
-            statusEl.classList.remove('hidden');
-          }
-          return;
-        }
-
-        const remaining = [];
-        let sentCount = 0;
-        for (const payload of queue) {
-          try {
-            await fetch(webhook, {
-              method: 'POST',
-              mode: 'no-cors',
-              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-              body: JSON.stringify(payload)
-            });
-            sentCount++;
-          } catch (e) {
-            remaining.push(payload);
-          }
-        }
-        writeJson(STORAGE_KEYS.PENDING, remaining);
-        updateHomeBadges();
-        if ($('queue-count-label')) $('queue-count-label').textContent = remaining.length + ' pending';
-        if (showFeedback && statusEl) {
-          statusEl.textContent = remaining.length
-            ? ('Sent ' + sentCount + ', ' + remaining.length + ' still pending.')
-            : ('Synced ' + sentCount + ' game(s).');
-          statusEl.classList.remove('hidden');
-        }
-      }
-
-      function enqueueLeagueRecord(record) {
-        const queue = readJson(STORAGE_KEYS.PENDING, []);
-        queue.push(record);
-        writeJson(STORAGE_KEYS.PENDING, queue);
-        if (navigator.onLine) {
-          syncPendingQueue(false);
-        }
-      }
-
-      // ============================================================
-      // SETTINGS & AUTH
-      function openPinScreen(purpose) {
-        state.pinPurpose = purpose || 'settings';
-        $('pin-input').value = '';
-        $('pin-error').classList.add('hidden');
-        showScreen('screen-pin');
-        setTimeout(() => $('pin-input').focus(), 80);
-      }
-
-      function handlePinSubmit() {
-        const entered = ($('pin-input').value || '').trim();
-        if (entered === getSavedPin()) {
-          $('pin-error').classList.add('hidden');
-          showScreen(state.pinPurpose === 'league' ? 'screen-league' : 'screen-settings');
-        } else {
-          $('pin-error').classList.remove('hidden');
-        }
-      }
-
-      function populateSettings() {
-        $('webhook-url-input').value = localStorage.getItem(STORAGE_KEYS.WEBHOOK) || '';
-        $('new-pin-input').value = '';
-        $('pin-change-msg').classList.add('hidden');
-        $('csv-export-msg').classList.add('hidden');
-        $('sync-status-msg').classList.add('hidden');
-
-        const history = readJson(STORAGE_KEYS.HISTORY, []);
-        const queue = readJson(STORAGE_KEYS.PENDING, []);
-        $('history-count-label').textContent = history.length + ' saved';
-        $('queue-count-label').textContent = queue.length + ' pending';
-      }
-
-      // ============================================================
-      // FREE PLAY & LEAGUE SETUP
-      // ============================================================
-      function updateFreeModePills() {
-        document.querySelectorAll('.mode-pill').forEach(btn => {
-          const active = btn.dataset.mode === state.gameMode;
-          btn.className = 'mode-pill tap-btn py-3 rounded-xl border-2 font-black text-sm ' + (
-            active
-              ? 'bg-brandblue/25 border-brandblue text-chalk'
-              : 'bg-brandbg border-white/15 text-pawtint'
-          );
-        });
-      }
-
-      function renderLeagueList() {
-        const list = $('league-match-list');
-        const completed = readJson(STORAGE_KEYS.COMPLETED, []);
-        list.innerHTML = MOCK_LEAGUE_MATCHES.map(m => {
-          const isDone = completed.includes(m.id);
-          return `
-            <button type="button" data-action="select-league-match" data-id="${m.id}" ${isDone ? 'disabled' : ''} class="tap-btn w-full p-4 rounded-2xl bg-cardbg border-2 ${isDone ? 'border-white/10' : 'border-neonrose/60'} text-left flex items-center justify-between gap-3">
-              <div class="min-w-0">
-                <div class="text-[10px] font-black uppercase tracking-wider text-pawtint mb-1">${m.week}</div>
-                <div class="text-base font-black text-chalk truncate">${m.teams[0]} vs ${m.teams[1]}</div>
-                <div class="text-xs font-semibold text-chalk/60 truncate mt-0.5">${m.players.map(p => p.name).join(' • ')}</div>
-              </div>
-              <span class="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider shrink-0 ${isDone ? 'bg-white/10 text-chalk/50' : 'bg-neonrose/25 border border-neonrose/60 text-chalk'}">${isDone ? 'Done' : 'Play'}</span>
-            </button>
-          `;
-        }).join('');
-      }
-
-      function buildAlternatingOrder(teamAPlayers, teamBPlayers) {
-        return [
-          { name: teamAPlayers[0] || 'Player 1', teamIdx: 0 },
-          { name: teamBPlayers[0] || 'Player 3', teamIdx: 1 },
-          { name: teamAPlayers[1] || 'Player 2', teamIdx: 0 },
-          { name: teamBPlayers[1] || 'Player 4', teamIdx: 1 }
-        ];
-      }
-
-      // ============================================================
-      // THROW ORDER & MID-MATCH NAME LOCKING
-      // ============================================================
-      function renderLineup() {
-        const list = $('order-slots-list');
-        const lockNames = !!(state.matchStarted || state.pendingGame2);
-        const startBtn = $('order-start-btn');
-        const headerTitle = $('order-header-title');
-
-        if (state.pendingGame2) {
-          headerTitle.textContent = 'Game 2 Order';
-          startBtn.textContent = 'Start Game 2';
-        } else {
-          headerTitle.textContent = 'Throw Order';
-          startBtn.textContent = 'Start Game';
-        }
-
-        list.innerHTML = state.order.map((p, idx) => {
-          const teamColor = p.teamIdx === 0 ? 'border-brandblue/70' : 'border-neonrose/70';
-          const badgeColor = p.teamIdx === 0 ? 'bg-brandblue/20 text-brandblue' : 'bg-neonrose/20 text-neonrose';
-          const teamName = state.teams[p.teamIdx] || ('Team ' + (p.teamIdx + 1));
-
-          const nameBlock = lockNames
-            ? `<div class="text-base font-black text-chalk truncate">${p.name}</div>`
-            : `<div class="flex items-center gap-2 min-w-0">
-                 <input type="text" data-sub-idx="${idx}" value="${p.name.replace(/"/g, '&quot;')}" class="sub-name-input flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-brandbg border border-white/20 text-sm font-bold text-chalk focus:outline-none focus:border-brandblue" />
-                 <span class="px-1.5 py-0.5 rounded bg-pawtint/20 border border-pawtint/40 text-[9px] font-black uppercase text-pawtint shrink-0">SUB</span>
-               </div>`;
-
-          return `
-            <div class="bg-cardbg border-2 ${teamColor} rounded-2xl p-3 flex items-center justify-between gap-2.5">
-              <button type="button" data-action="cycle-order-slot" data-idx="${idx}" class="tap-btn w-10 h-10 rounded-xl bg-brandbg border border-white/20 text-sm font-black text-pawtint shrink-0">${idx + 1}</button>
-              <div class="flex-1 min-w-0">
-                <div class="text-[10px] font-black uppercase tracking-wider mb-0.5 ${badgeColor} inline-block px-1.5 py-0.5 rounded">${teamName}</div>
-                ${nameBlock}
-              </div>
-              <button type="button" data-action="cycle-order-slot" data-idx="${idx}" class="tap-btn px-2.5 py-2 rounded-xl bg-brandbg border border-white/15 text-xs font-black text-chalk shrink-0">⇅</button>
-            </div>
-          `;
-        }).join('');
-      }
-
-      function handleSubEdit(idx, value) {
-        if (state.matchStarted || state.pendingGame2) return;
-        const clean = (value || '').trim();
-        if (state.order[idx] && clean) {
-          state.order[idx].name = clean;
-          state.baseOrder[idx].name = clean;
-        }
-      }
-
-      function cycleOrderSlot(idx) {
-        const current = state.order[idx];
-        if (!current) return;
-        // Find partner on same team (1&3 or 2&4) and swap them
-        const partnerIdx = state.order.findIndex((p, i) => i !== idx && p.teamIdx === current.teamIdx);
-        if (partnerIdx >= 0) {
-          const tmp = state.order[idx];
-          state.order[idx] = state.order[partnerIdx];
-          state.order[partnerIdx] = tmp;
-          renderLineup();
-        }
-      }
-
-      // ============================================================
-      // START MATCH
-      // ============================================================
-      function startMatch() {
-        state.matchStarted = true;
-        state.pendingGame2 = false;
-        state.turnIdx = 0;
-        ensurePlayerStats();
-
-        if (state.gameMode === '301' || state.gameMode === '501') {
-          const startScore = state.gameMode === '501' ? 501 : 301;
-          state.o1Scores = [startScore, startScore];
-          state.o1Entry = '';
-          state.o1History = [];
-          render01Board();
-          showScreen('screen-01-board');
-        } else {
-          state.marks = [{}, {}];
-          state.scores = [0, 0];
-          state.cricketHistory = [];
-          CRICKET_TARGETS.forEach(t => {
-            state.marks[0][t] = 0;
-            state.marks[1][t] = 0;
-          });
-          renderCricketBoard();
-          showScreen('screen-cricket-board');
-        }
-      }
-
-      // ============================================================
-      // CRICKET SCORING
-      // ============================================================
-      function isQuickCricket() {
-        return state.gameMode === 'Quick Cricket';
-      }
-
-      function countClosed(teamIdx) {
-        return CRICKET_TARGETS.reduce((acc, t) => acc + ((state.marks[teamIdx][t] || 0) >= 3 ? 1 : 0), 0);
-      }
-
-      function renderCricketBoard() {
-        const activeTeamIdx = getActiveTeamIdx();
-        const activePlayer = getActivePlayer();
-        const activeTeamName = getActiveTeamName();
-
-        $('ck-mode-badge').textContent = state.gameMode;
-        $('ck-game-badge').textContent = 'Game ' + state.gameNumber + ' of ' + state.totalGames;
-        $('ck-turn-banner').textContent = activeTeamName + ' — ' + activePlayer.name;
-
-        $('ck-name-a').textContent = state.teams[0] || 'Team 1';
-        $('ck-name-b').textContent = state.teams[1] || 'Team 2';
-
-        const showCounters = !isQuickCricket();
-        $('ck-score-a').classList.toggle('hidden', !showCounters);
-        $('ck-score-b').classList.toggle('hidden', !showCounters);
-        $('ck-closed-a').classList.toggle('hidden', !showCounters);
-        $('ck-closed-b').classList.toggle('hidden', !showCounters);
-
-        if (showCounters) {
-          $('ck-score-a').textContent = state.scores[0];
-          $('ck-score-b').textContent = state.scores[1];
-          $('ck-closed-a').textContent = countClosed(0) + '/7 Closed';
-          $('ck-closed-b').textContent = countClosed(1) + '/7 Closed';
-        }
-
-        $('ck-header-a').className = 'bg-cardbg border-2 ' + (activeTeamIdx === 0 ? 'border-brandblue' : 'border-white/15') + ' rounded-xl p-2 text-center flex flex-col justify-center';
-        $('ck-header-b').className = 'bg-cardbg border-2 ' + (activeTeamIdx === 1 ? 'border-neonrose' : 'border-white/15') + ' rounded-xl p-2 text-center flex flex-col justify-center';
-
-        const matrix = $('cricket-matrix');
-        matrix.innerHTML = CRICKET_TARGETS.map(target => {
-          const isBull = target === 'BULL';
-          const buildCell = (teamIdx) => {
-            const locked = teamIdx !== activeTeamIdx;
-            const markCount = state.marks[teamIdx][target] || 0;
-            const tBtn = isBull
-              ? '<div class="w-full h-[38px]" aria-hidden="true"></div>'
-              : `<button type="button" data-action="cricket-hit" data-target="${target}" data-mult="3" data-team="${teamIdx}" class="sdt-btn sdt-t">T</button>`;
-            return `
-              <div class="cricket-col bg-cardbg border border-white/15 rounded-xl ${locked ? 'is-locked' : ''}">
-                <div class="cricket-cell-inner">
-                  <div class="sdt-glyph">${renderMarkGlyph(markCount)}</div>
-                  <button type="button" data-action="cricket-hit" data-target="${target}" data-mult="1" data-team="${teamIdx}" class="sdt-btn sdt-s">S</button>
-                  <button type="button" data-action="cricket-hit" data-target="${target}" data-mult="2" data-team="${teamIdx}" class="sdt-btn sdt-d">D</button>
-                  ${tBtn}
-                </div>
-              </div>
-            `;
-          };
-
-          return `
-            <div class="grid grid-cols-[1fr_44px_1fr] gap-1.5 items-stretch">
-              ${buildCell(0)}
-              <div class="bg-cardbg border border-white/15 rounded-xl flex items-center justify-center font-black text-chalk ${isBull ? 'text-[11px] tracking-tight' : 'text-sm'}">${target}</div>
-              ${buildCell(1)}
-            </div>
-          `;
-        }).join('');
-      }
-
-      function handleCricketHit(target, mult, teamIdx) {
-        if (teamIdx !== getActiveTeamIdx()) return;
-        state.cricketHistory.push(cloneCricketSnapshot());
-
-        const oppIdx = teamIdx === 0 ? 1 : 0;
-        const player = getActivePlayer();
-        const st = state.playerStats[player.name];
-        if (st) {
-          if (mult === 1) st.s++;
-          else if (mult === 2) st.d++;
-          else if (mult === 3) st.t++;
-        }
-
-        const prevMarks = state.marks[teamIdx][target] || 0;
-        const totalMarks = prevMarks + mult;
-        const overflow = Math.max(0, totalMarks - 3);
-        const oppClosed = (state.marks[oppIdx][target] || 0) >= 3;
-
-        state.marks[teamIdx][target] = Math.min(3, totalMarks);
-
-        if (!isQuickCricket() && overflow > 0 && !oppClosed) {
-          // Only score hits that exceed closing 3
-          const scoringHits = prevMarks >= 3 ? mult : overflow;
-          state.scores[teamIdx] += scoringHits * (TARGET_POINTS[target] || 0);
-        }
-
-        // Check win condition
-        const closedAll = countClosed(teamIdx) === 7;
-        if (isQuickCricket() && closedAll) {
-          renderCricketBoard();
-          openFinalSummary(teamIdx);
-          return;
-        }
-        if (!isQuickCricket() && closedAll && state.scores[teamIdx] >= state.scores[oppIdx]) {
-          renderCricketBoard();
-          openFinalSummary(teamIdx);
-          return;
-        }
-
-        renderCricketBoard();
-      }
-
-      function handleCricketNextPlayer() {
-        state.cricketHistory.push(cloneCricketSnapshot());
-        const player = getActivePlayer();
-        if (state.playerStats[player.name]) {
-          state.playerStats[player.name].rounds++;
-        }
-        state.turnIdx = (state.turnIdx + 1) % state.order.length;
-        renderCricketBoard();
-      }
-
-      function handleCricketUndo() {
-        if (!state.cricketHistory.length) return;
-        const snap = state.cricketHistory.pop();
-        state.turnIdx = snap.turnIdx;
-        state.marks = snap.marks;
-        state.scores = snap.scores;
-        state.playerStats = snap.playerStats;
-        renderCricketBoard();
-      }
-
-      // ============================================================
-      // '01 SCORING (301 / 501)
-      // ============================================================
-      function render01Board() {
-        const activeTeamIdx = getActiveTeamIdx();
-        const activePlayer = getActivePlayer();
-        $('o1-mode-badge').textContent = state.gameMode;
-        $('o1-turn-banner').textContent = getActiveTeamName() + ' — ' + activePlayer.name;
-        $('o1-name-a').textContent = state.teams[0] || 'Team 1';
-        $('o1-name-b').textContent = state.teams[1] || 'Team 2';
-        $('o1-score-a').textContent = state.o1Scores[0];
-        $('o1-score-b').textContent = state.o1Scores[1];
-        $('o1-entry-display').textContent = state.o1Entry || '0';
-
-        $('o1-card-a').className = 'bg-cardbg border-2 ' + (activeTeamIdx === 0 ? 'border-brandblue' : 'border-white/15') + ' rounded-2xl p-3 text-center';
-        $('o1-card-b').className = 'bg-cardbg border-2 ' + (activeTeamIdx === 1 ? 'border-neonrose' : 'border-white/15') + ' rounded-2xl p-3 text-center';
-      }
-
-      function submit01Turn() {
-        const val = parseInt(state.o1Entry || '0', 10);
-        if (isNaN(val) || val < 0 || val > 180) {
-          showToast('Enter 0–180');
-          return;
-        }
-        state.o1History.push({
-          turnIdx: state.turnIdx,
-          o1Scores: [state.o1Scores[0], state.o1Scores[1]],
-          playerStats: JSON.parse(JSON.stringify(state.playerStats))
-        });
-
-        const teamIdx = getActiveTeamIdx();
-        const player = getActivePlayer();
-        if (state.playerStats[player.name]) {
-          state.playerStats[player.name].rounds++;
-        }
-
-        const nextScore = state.o1Scores[teamIdx] - val;
-        if (nextScore < 0) {
-          showToast('Bust!');
-        } else {
-          state.o1Scores[teamIdx] = nextScore;
-        }
-        state.o1Entry = '';
-
-        if (state.o1Scores[teamIdx] === 0) {
-          render01Board();
-          openFinalSummary(teamIdx);
-          return;
-        }
-
-        state.turnIdx = (state.turnIdx + 1) % state.order.length;
-        render01Board();
-      }
-
-      // ============================================================
-      // END OF GAME SUMMARY & AUTO CSV BACKUP
-      // ============================================================
-      function openFinalSummary(winnerTeamIdx) {
-        state.lastWinnerIdx = winnerTeamIdx;
-        const winnerName = state.teams[winnerTeamIdx] || ('Team ' + (winnerTeamIdx + 1));
-
-        // Save to localStorage history and auto-trigger CSV download
-        const record = saveMatchToHistory(winnerTeamIdx);
-        exportCsvBackup(false);
-
-        if (state.isLeague) {
-          enqueueLeagueRecord(record);
-          if (state.gameNumber >= state.totalGames && state.leagueMatchId) {
-            const completed = readJson(STORAGE_KEYS.COMPLETED, []);
-            if (!completed.includes(state.leagueMatchId)) {
-              completed.push(state.leagueMatchId);
-              writeJson(STORAGE_KEYS.COMPLETED, completed);
-            }
-          }
-        }
-
-        $('sum-subtitle').textContent = state.isLeague
-          ? ('Game ' + state.gameNumber + ' of ' + state.totalGames + ' Winner')
-          : 'Winner';
-        $('sum-winner-name').textContent = winnerName;
-
-        if (state.gameMode === '301' || state.gameMode === '501') {
-          $('sum-score-line').textContent = state.o1Scores[0] + ' — ' + state.o1Scores[1];
-        } else if (isQuickCricket()) {
-          $('sum-score-line').textContent = state.gameMode;
-        } else {
-          $('sum-score-line').textContent = state.scores[0] + ' — ' + state.scores[1];
-        }
-
-        // Per-player stats table
-        $('sum-stats-body').innerHTML = record.players.map(p => `
-          <tr class="border-b border-white/10 last:border-b-0">
-            <td class="py-2 pr-2 font-bold text-chalk">
-              <div>${p.name}</div>
-              <div class="text-[10px] font-semibold text-pawtint">${p.team}</div>
-            </td>
-            <td class="py-2 px-1.5 text-center font-bold text-chalk/80">${p.rounds}</td>
-            <td class="py-2 px-1.5 text-center font-semibold text-chalk/80">${p.s}/${p.d}/${p.t}</td>
-            <td class="py-2 px-1.5 text-center font-bold text-brandblue">${p.marks}</td>
-            <td class="py-2 pl-1.5 text-right font-black text-chalk">${p.mpr.toFixed(2)}</td>
-          </tr>
-        `).join('');
-
-        // Action buttons
-        const actions = $('sum-actions');
-        if (state.isLeague && state.gameNumber < state.totalGames) {
-          actions.innerHTML = `
-            <button type="button" data-action="game2-same-order" class="tap-btn w-full py-3.5 rounded-2xl bg-brandblue text-brandbg font-black text-base">Same Order (Start Game 2)</button>
-            <button type="button" data-action="game2-set-order" class="tap-btn w-full py-3.5 rounded-2xl bg-neonrose/25 border-2 border-neonrose text-chalk font-black text-base">Set Order for Game 2</button>
-            <button type="button" data-action="go-home" class="tap-btn w-full py-3 rounded-2xl bg-cardbg border border-white/20 text-chalk font-bold text-sm">Home</button>
-          `;
-        } else if (!state.isLeague) {
-          actions.innerHTML = `
-            <button type="button" data-action="replay-free" class="tap-btn w-full py-3.5 rounded-2xl bg-brandblue text-brandbg font-black text-base">Replay</button>
-            <button type="button" data-action="go-home" class="tap-btn w-full py-3 rounded-2xl bg-cardbg border border-white/20 text-chalk font-bold text-sm">Home</button>
-          `;
-        } else {
-          actions.innerHTML = `
-            <button type="button" data-action="open-league" class="tap-btn w-full py-3.5 rounded-2xl bg-neonrose text-chalk font-black text-base">Back to League Matches</button>
-            <button type="button" data-action="go-home" class="tap-btn w-full py-3 rounded-2xl bg-cardbg border border-white/20 text-chalk font-bold text-sm">Home</button>
-          `;
-        }
-
-        showScreen('screen-summary');
-      }
-
-      // ============================================================
-      // EVENT DELEGATION
-      // ============================================================
-      document.addEventListener('click', (e) => {
-        const btn = e.target.closest('[data-action]');
-        if (!btn) return;
-        const action = btn.dataset.action;
-
-        switch (action) {
-          case 'go-home':
-            showScreen('screen-home');
-            break;
-
-          case 'go-free-setup':
-            state.isLeague = false;
-            state.leagueMatchId = null;
-            state.matchStarted = false;
-            state.pendingGame2 = false;
-            state.gameNumber = 1;
-            state.totalGames = 1;
-            updateFreeModePills();
-            showScreen('screen-free-setup');
-            break;
-
-          case 'select-free-mode':
-            state.gameMode = btn.dataset.mode || 'Quick Cricket';
-            updateFreeModePills();
-            break;
-
-          case 'continue-to-order': {
-            state.isLeague = false;
-            state.matchStarted = false;
-            state.pendingGame2 = false;
-            state.gameNumber = 1;
-            state.totalGames = 1;
-            const tA = ($('fp-team-a').value || '').trim() || 'Team 1';
-            const tB = ($('fp-team-b').value || '').trim() || 'Team 2';
-            const pA1 = ($('fp-p-a1').value || '').trim() || 'Player 1';
-            const pA2 = ($('fp-p-a2').value || '').trim() || 'Player 2';
-            const pB1 = ($('fp-p-b1').value || '').trim() || 'Player 3';
-            const pB2 = ($('fp-p-b2').value || '').trim() || 'Player 4';
-            state.teams = [tA, tB];
-            state.baseOrder = buildAlternatingOrder([pA1, pA2], [pB1, pB2]);
-            state.order = state.baseOrder.map(p => Object.assign({}, p));
-            renderLineup();
-            showScreen('screen-order');
-            break;
-          }
-
-          case 'open-league':
-            openPinScreen('league');
-            break;
-
-          case 'select-league-match': {
-            const match = MOCK_LEAGUE_MATCHES.find(m => m.id === btn.dataset.id);
-            if (!match) return;
-            state.isLeague = true;
-            state.leagueMatchId = match.id;
-            state.gameMode = 'Quick Cricket';
-            state.gameNumber = 1;
-            state.totalGames = 2;
-            state.matchStarted = false;
-            state.pendingGame2 = false;
-            state.teams = [match.teams[0], match.teams[1]];
-            const tA = match.players.filter(p => p.teamIdx === 0).map(p => p.name);
-            const tB = match.players.filter(p => p.teamIdx === 1).map(p => p.name);
-            state.baseOrder = buildAlternatingOrder(tA, tB);
-            state.order = state.baseOrder.map(p => Object.assign({}, p));
-            renderLineup();
-            showScreen('screen-order');
-            break;
-          }
-
-          case 'order-back':
-            if (state.pendingGame2) showScreen('screen-summary');
-            else if (state.isLeague) showScreen('screen-league');
-            else showScreen('screen-free-setup');
-            break;
-
-          case 'reset-order':
-            state.order = state.baseOrder.map(p => Object.assign({}, p));
-            renderLineup();
-            break;
-
-          case 'cycle-order-slot':
-            cycleOrderSlot(parseInt(btn.dataset.idx, 10));
-            break;
-
-          case 'start-match':
-            startMatch();
-            break;
-
-          case 'open-settings':
-            openPinScreen('settings');
-            break;
-
-          case 'submit-pin':
-            handlePinSubmit();
-            break;
-
-          case 'save-webhook': {
-            const url = ($('webhook-url-input').value || '').trim();
-            localStorage.setItem(STORAGE_KEYS.WEBHOOK, url);
-            showToast('Webhook URL saved');
-            break;
-          }
-
-          case 'save-new-pin': {
-            const nextPin = ($('new-pin-input').value || '').trim();
-            const msgEl = $('pin-change-msg');
-            if (nextPin.length < 4) {
-              msgEl.textContent = 'PIN must be at least 4 digits.';
-              msgEl.className = 'text-xs font-bold text-neonrose mt-2';
-              return;
-            }
-            localStorage.setItem(STORAGE_KEYS.PIN, nextPin);
-            $('new-pin-input').value = '';
-            msgEl.textContent = 'PIN updated.';
-            msgEl.className = 'text-xs font-bold text-pawtint mt-2';
-            break;
-          }
-
-          case 'export-csv':
-            exportCsvBackup(true);
-            break;
-
-          case 'retry-sync':
-            syncPendingQueue(true);
-            break;
-
-          case 'cricket-hit':
-            handleCricketHit(
-              btn.dataset.target,
-              parseInt(btn.dataset.mult, 10),
-              parseInt(btn.dataset.team, 10)
-            );
-            break;
-
-          case 'cricket-next-player':
-            handleCricketNextPlayer();
-            break;
-
-          case 'cricket-undo':
-            handleCricketUndo();
-            break;
-
-          case 'finish-cricket': {
-            const activeTeam = getActiveTeamIdx();
-            let winner = activeTeam;
-            if (!isQuickCricket() && state.scores[0] !== state.scores[1]) {
-              winner = state.scores[0] > state.scores[1] ? 0 : 1;
-            }
-            openFinalSummary(winner);
-            break;
-          }
-
-          case 'o1-digit':
-            if (state.o1Entry.length < 3) {
-              state.o1Entry += btn.dataset.val;
-              render01Board();
-            }
-            break;
-
-          case 'o1-clear':
-            state.o1Entry = '';
-            render01Board();
-            break;
-
-          case 'o1-submit':
-            submit01Turn();
-            break;
-
-          case 'o1-undo': {
-            if (!state.o1History.length) return;
-            const snap = state.o1History.pop();
-            state.turnIdx = snap.turnIdx;
-            state.o1Scores = snap.o1Scores;
-            state.playerStats = snap.playerStats;
-            state.o1Entry = '';
-            render01Board();
-            break;
-          }
-
-          case 'finish-01': {
-            const winner = state.o1Scores[0] <= state.o1Scores[1] ? 0 : 1;
-            openFinalSummary(winner);
-            break;
-          }
-
-          case 'game2-same-order':
-            state.gameNumber = 2;
-            state.pendingGame2 = false;
-            startMatch();
-            break;
-
-          case 'game2-set-order':
-            state.gameNumber = 2;
-            state.pendingGame2 = true;
-            renderLineup();
-            showScreen('screen-order');
-            break;
-
-          case 'replay-free':
-            state.matchStarted = false;
-            state.pendingGame2 = false;
-            state.gameNumber = 1;
-            state.order = state.baseOrder.map(p => Object.assign({}, p));
-            startMatch();
-            break;
-        }
-      });
-
-      document.addEventListener('input', (e) => {
-        if (e.target.classList.contains('sub-name-input')) {
-          const idx = parseInt(e.target.dataset.subIdx, 10);
-          handleSubEdit(idx, e.target.value);
-        }
-      });
-
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && state.currentScreen === 'screen-pin') {
-          handlePinSubmit();
-        }
-      });
-
-      // Initialize
-      updateHomeBadges();
-      updateFreeModePills();
-    })();
-  </script>
+    } catch {
+      remaining.push(item);
+    }
+  }
+  setQueue(remaining);
+}
+
+initPinPad();
+updateStatusPills();
+</script>
 </body>
 </html>
