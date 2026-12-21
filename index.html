@@ -466,23 +466,34 @@
         }
         return fallbackNames.map((n, i) => ({ name: n, teamIdx }));
       }
-
+            
       function normalizeScheduleRow(row, idx) {
         const lower = {};
         Object.keys(row || {}).forEach(k => {
           lower[String(k).trim().toLowerCase()] = row[k];
         });
-
+      
         const matchId = String(lower['match id'] || lower['matchid'] || lower['id'] || ('m-' + (idx + 1))).trim();
-        const time = String(lower['time'] || lower['match time'] || '').trim();
         const date = normalizeDateStr(lower['date'] || lower['match date'] || lower['day'] || '');
+        const time = String(lower['time'] || lower['match time'] || '').trim();
         const board = String(lower['board'] || lower['lane'] || lower['week'] || 'Board').trim();
         const teamA = String(lower['team 1'] || lower['team a'] || lower['teama'] || lower['home'] || 'Team 1').trim();
         const teamB = String(lower['team 2'] || lower['team b'] || lower['teamb'] || lower['away'] || 'Team 2').trim();
-
-        const pA = parsePlayerList(lower['players 1'] || lower['players a'] || lower['home players'] || '', 0, ['Player 1', 'Player 2']);
-        const pB = parsePlayerList(lower['players 2'] || lower['players b'] || lower['away players'] || '', 1, ['Player 3', 'Player 4']);
-
+      
+        const p1a = String(lower['player 1a'] || lower['players 1a'] || '').trim();
+        const p1b = String(lower['player 1b'] || lower['players 1b'] || '').trim();
+        const p2a = String(lower['player 2a'] || lower['players 2a'] || '').trim();
+        const p2b = String(lower['player 2b'] || lower['players 2b'] || '').trim();
+      
+        const pA = [
+          { name: p1a || 'Player 1', teamIdx: 0 },
+          { name: p1b || 'Player 2', teamIdx: 0 }
+        ];
+        const pB = [
+          { name: p2a || 'Player 3', teamIdx: 1 },
+          { name: p2b || 'Player 4', teamIdx: 1 }
+        ];
+      
         return {
           id: matchId,
           date,
