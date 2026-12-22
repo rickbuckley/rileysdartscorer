@@ -268,9 +268,9 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      min-width: 2.75rem;
+      min-width: 2.15rem;
       height: 100%;
-      padding: 0 0.5rem;
+      padding: 0 0.35rem;
       cursor: pointer;
       transition: background 0.12s ease, border-color 0.12s ease, transform 0.07s ease;
     }
@@ -1984,19 +1984,19 @@
 
         const lbl = document.createElement('button');
         lbl.type = 'button';
-        lbl.className = 'font-black text-lg sm:text-xl px-1.5 min-w-[3.25rem] text-center cursor-pointer';
+        lbl.className = 'font-black text-base sm:text-lg px-1 min-w-[2.25rem] text-center cursor-pointer shrink-0';
         lbl.style.color = allClosed ? '#4b5563' : '#f3f4f6';
         lbl.textContent = label;
         lbl.addEventListener('click', () => recordCricketDart(target, 1));
         wrap.appendChild(lbl);
 
         const btns = document.createElement('div');
-        btns.className = 'flex items-center gap-1 h-full flex-1 justify-end';
+        btns.className = 'flex items-center gap-1 h-full shrink-0';
         const mults = target === 25 ? [1, 2] : [1, 2, 3];
         mults.forEach(m => {
           const b = document.createElement('button');
           b.type = 'button';
-          b.className = 'row-hit-btn text-sm sm:text-base flex-1';
+          b.className = 'row-hit-btn text-xs sm:text-sm !min-w-[2.15rem] sm:!min-w-[2.5rem] !px-1.5';
           b.textContent = m === 1 ? 'S' : (m === 2 ? 'D' : 'T');
           b.style.color = allClosed ? '#4b5563' : (m === 3 ? '#e11d6b' : (m === 2 ? '#5cb8ff' : '#f3f4f6'));
           b.addEventListener('click', () => recordCricketDart(target, m));
